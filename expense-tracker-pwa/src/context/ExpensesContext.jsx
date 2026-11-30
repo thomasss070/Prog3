@@ -53,6 +53,7 @@ export function ExpensesProvider({ children }) {
             id: document.id,
             ...data,
             createdAt: normalizeCreatedAt(data.createdAt),
+            hasPendingWrites: document.metadata.hasPendingWrites,
           };
         });
 

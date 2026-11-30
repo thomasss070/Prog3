@@ -13,6 +13,27 @@ import {
 
 const ExpensesContext = createContext(null);
 
+// Convierte Timestamp de Firestore (o cualquier formato previo) a string ISO válido
+function normalizeCreatedAt(value) {
+  if (!value) return new Date().toISOString();
+
+  // Timestamp nativo de Firestore
+  if (typeof value.toDate === 'function') {
+    return value.toDate().toISOString();
+  }
+
+  // Objeto plano con segundos (por ejemplo, estimación pendiente o serialización)
+  if (typeof value === 'object' && typeof value.seconds === 'number') {
+    return new Date(value.seconds * 1000).toISOString();
+  }
+
+  // String ISO, Date o número
+  const parsed = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toISOString()
+    : parsed.toISOString();
+}
+
 export function ExpensesProvider({ children }) {
   // Estado de gastos sincronizado desde Firestore y bandera de primera carga
   const [expenses, setExpenses] = useState([]);
@@ -31,6 +52,8 @@ export function ExpensesProvider({ children }) {
           return {
             id: document.id,
             ...data,
+            createdAt: normalizeCreatedAt(data.createdAt),
+            hasPendingWrites: document.metadata.hasPendingWrites,
           };
         });
 
@@ -50,10 +73,10 @@ export function ExpensesProvider({ children }) {
   // Alta en Firestore: no bloquea con await para que el modal cierre al instante (Optimistic UI)
   const addExpense = (data) => {
     const newExpense = {
-      title: data.title.trim(),
+      title: typeof data.title === 'string' ? data.title.trim() : '',
       amount: Number(data.amount),
-      category: data.category,
-      notes: data.notes ? data.notes.trim() : '',
+      category: data.category ?? '',
+      notes: typeof data.notes === 'string' ? data.notes.trim() : '',
       createdAt: serverTimestamp(),
     };
 
