@@ -1,11 +1,24 @@
-# Persistencia y sincronización offline — ExpenseTracker
+# Persistencia y sincronización — ExpenseTracker
 
-## 1. Modelo de persistencia
+## 1. Almacenamiento local vs. Cloud Firestore y arquitectura por capas
 
-* **Cloud Firestore (`(default)`, colección `expenses`):** Fuente principal de datos compartida entre la PWA y la aplicación móvil en Expo Go. Los cambios se escuchan en tiempo real mediante `onSnapshot`, normalizando la fecha con `normalizeCreatedAt` (`serverTimestamps: 'estimate'`) y registrando el estado local de escritura con `document.metadata.hasPendingWrites`.
-* **Almacenamiento local del dispositivo (`localStorage` / `AsyncStorage`):** Reservado para preferencias o configuración local de la interfaz, no para sostener de forma duradera los documentos de gastos pendientes de sincronizar.
+En **ExpenseTracker**, la persistencia se divide según el tipo de dato y su alcance para respetar la separación por capas de la aplicación:
 
-## 2. Pruebas de comportamiento sin conexión (US #6)
+- **Capa de interfaz y estado global (`ExpensesContext` y componentes de UI):** Consume el estado ya normalizado de los gastos y la bandera de carga inicial (`isLoaded`), sin consultar directamente el SDK de base de datos ni el almacenamiento local desde los componentes visuales.
+- **Capa de datos / sincronización en la nube (Cloud Firestore — base `(default)`, colección `expenses`):** Almacena la fuente de verdad compartida de los gastos (título, monto, categoría, fecha normalizada con `normalizeCreatedAt`, etc.), permitiendo sincronización multi-dispositivo y en tiempo real entre la PWA y la app de React Native (Expo Go).
+- **Capa de almacenamiento local (`localStorage` en la PWA / `AsyncStorage` en Expo):** Se reserva para ajustes o preferencias locales y no como fuente principal de los gastos, que se centralizan en Cloud Firestore para mantener consistencia entre ambas aplicaciones.
+
+## 2. Hidratación y bandera `isLoaded`
+
+- **Hidratación del estado:** Al iniciar la aplicación, `ExpensesContext` suscribe el listener en tiempo real sobre la colección `expenses` en Firestore (`(default)`), transforma cada documento aplicando `normalizeCreatedAt` (con `{ serverTimestamps: 'estimate' }` para estimar fechas mientras hay escrituras pendientes) y adjunta `hasPendingWrites: document.metadata.hasPendingWrites` antes de volcar el arreglo al estado global (`setExpenses(items)`).
+- **Para qué sirve `isLoaded`:** Indica si ya se recibió la respuesta inicial de hidratación desde el listener de Firestore (o si ocurrió un error al inicializarlo). Permite diferenciar el estado inicial de carga frente a una lista vacía real una vez hidratada, evitando parpadeos o estados ambiguos al arrancar la app.
+
+## 3. Conexión a Firestore y cambios en tiempo real
+
+- **Conexión:** La aplicación se conecta a la instancia de Cloud Firestore configurada para el proyecto (base de datos `(default)`), apuntando a la colección `expenses`.
+- **Recepción en tiempo real (`onSnapshot`):** En lugar de hacer lecturas puntuales (`getDocs`), `ExpensesContext` registra un listener con `onSnapshot(q, ...)`. Cada vez que se crea, modifica o elimina un documento en Firestore —o cuando cambia su metadata local como `hasPendingWrites`—, Firestore emite un nuevo `snapshot` y actualiza automáticamente el estado de gastos en la interfaz sin necesidad de recargar la pantalla.
+
+## 4. Resultados de las pruebas sin conexión (US #6)
 
 | Prueba | Escenario | PWA (Web / DevTools Offline) | React Native (Expo Go / Modo avión) |
 | :--- | :--- | :--- | :--- |
@@ -14,12 +27,23 @@
 | **Prueba 3** | Crear un gasto sin conexión, cerrar la app por completo y volver a abrir con internet. | Al cerrar la aplicación y volver a iniciarla, el gasto creado sin conexión se borra / no se conserva. | Al cerrar la aplicación por completo y reabrirla, el gasto creado sin conexión se borra / no se conserva. |
 | **Prueba 4** | Iniciar o recargar la app sin conexión desde el principio. | Al entrar sin conexión, la aplicación muestra un aviso/bloqueo por falta de internet y no carga los datos. | Al abrir sin conexión, la aplicación muestra un aviso/bloqueo por falta de internet y no permite continuar sin red. |
 
-## 3. Análisis de resultados
+## 5. Análisis de resultados
 
-* **Pruebas 1 y 2 (escritura local y sincronización al reconectar):** En ambas plataformas el alta offline queda en espera local y recién al reconectar a internet se completa la subida a Cloud Firestore y la sincronización entre clientes.
-* **Prueba 3 (cierre completo de la app tras crear un gasto offline):** Tanto en la PWA como en Expo Go, cerrar la aplicación antes de que se complete la sincronización hace que el gasto creado sin conexión se pierda al volver a abrirla. Al no contar con una persistencia local duradera que sobreviva al cierre del proceso/sesión para esa escritura pendiente, el estado no se recupera al reiniciar la app.
-* **Prueba 4 (arranque sin conexión):** En ambos entornos, intentar ingresar sin red arroja que no es posible por falta de internet en lugar de mostrar gastos guardados previamente.
+- **Pruebas 1 y 2 (escritura local y sincronización al reconectar):** En ambas plataformas el alta offline queda en espera local y recién al reconectar a internet se completa la subida a Cloud Firestore y la sincronización entre clientes.
+- **Prueba 3 (cierre completo de la app tras crear un gasto offline):** Tanto en la PWA como en Expo Go, cerrar la aplicación antes de que se complete la sincronización hace que el gasto creado sin conexión se pierda al volver a abrirla. Al no contar con una persistencia local duradera que sobreviva al cierre del proceso/sesión para esa escritura pendiente, el estado no se recupera al reiniciar la app.
+- **Prueba 4 (arranque sin conexión):** En ambos entornos, intentar ingresar sin red arroja que no es posible por falta de internet en lugar de mostrar gastos guardados previamente.
 
-## 4. Evidencia de sincronización en tiempo real
+## 6. Evidencia de sincronización en tiempo real
 
-* **Video / GIF comparativo (PWA + Expo Go):** *(./Docs/SincronizacionPruebas.mp4).*
+- **Video / GIF comparativo (PWA + Expo Go):** [Ver video de sincronización en vivo](./Docs/SincronizacionPruebas.mp4)
+
+## 7. Tabla comparativa: React Native (Expo Go) vs. PWA
+
+| Aspecto | React Native (Expo Go) | PWA (Web) |
+| :--- | :--- | :--- |
+| **Simulación sin conexión** | Modo avión en el dispositivo / emulador. | Chrome/Edge DevTools → Network → Offline. |
+| **Almacenamiento local auxiliar** | `AsyncStorage` (para preferencias locales). | `localStorage` (para preferencias locales). |
+| **Sincronización con Firestore** | Listener `onSnapshot` sobre `(default)` → `expenses` con `hasPendingWrites` y `normalizeCreatedAt`. | Listener `onSnapshot` sobre `(default)` → `expenses` con `hasPendingWrites` y `normalizeCreatedAt`. |
+| **Prueba 1 y 2 (Offline → Online)** | Alta local inmediata; sincroniza a Firestore y PWA al reconectar. | Alta local inmediata; sincroniza a Firestore y Expo Go al reconectar. |
+| **Prueba 3 (Cerrar app offline y reabrir online)** | Se pierde el gasto creado sin conexión al cerrar y reabrir la app. | Se pierde el gasto creado sin conexión al cerrar y reabrir la app. |
+| **Prueba 4 (Arranque sin conexión)** | No permite ingresar / avisa por falta de internet sin cargar datos. | No permite ingresar / avisa por falta de internet sin cargar datos. |
