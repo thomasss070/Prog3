@@ -47,3 +47,19 @@ En **ExpenseTracker**, la persistencia se divide según el tipo de dato y su alc
 | **Prueba 1 y 2 (Offline → Online)** | Alta local inmediata; sincroniza a Firestore y PWA al reconectar. | Alta local inmediata; sincroniza a Firestore y Expo Go al reconectar. |
 | **Prueba 3 (Cerrar app offline y reabrir online)** | Se pierde el gasto creado sin conexión al cerrar y reabrir la app. | Se pierde el gasto creado sin conexión al cerrar y reabrir la app. |
 | **Prueba 4 (Arranque sin conexión)** | No permite ingresar / avisa por falta de internet sin cargar datos. | No permite ingresar / avisa por falta de internet sin cargar datos. |
+
+## Aislamiento por usuario anónimo y cómo compartir gastos
+
+Con Firebase Authentication anónima (`signInAnonymously()`), la PWA y la app en Expo Go obtienen cada una su propio `uid` persistido (en el navegador y en `AsyncStorage`, respectivamente). Los gastos pasan a almacenarse en `users/{uid}/expenses`, por lo que cada instancia ve y edita solo sus propios registros.
+
+### Cómo resolverlo si se necesita compartir gastos entre dispositivos o usuarios
+
+1. **Vincular o migrar cuentas (`linkWithCredential` / inicio de sesión)**:
+   - Permitir que el usuario vincule su cuenta anónima con un proveedor real (por ejemplo, email/contraseña o Google) usando `linkWithCredential` / `linkWithPopup` / `signInWithCredential` para conservar el mismo `uid` y migrar o mantener su historial en `users/{uid}/expenses`.
+
+2. **Modelo de espacios o grupos compartidos (`spaces/{spaceId}/expenses` o `sharedExpenses`)**:
+   - Mover o duplicar los gastos compartidos a una colección de espacio/hogar (por ejemplo `spaces/{spaceId}/expenses`), donde cada documento de espacio guarde un array de miembros (`members: [uid1, uid2, ...]`) o roles (`owner`, `editor`, `viewer`).
+   - En las reglas de Firestore, autorizar lectura/escritura verificando que `request.auth.uid` figure en `get(/databases/$(database)/documents/spaces/$(spaceId)).data.members`.
+
+3. **Invitación / vinculación por código o enlace**:
+   - Generar un código o invitación asociado al `spaceId` (o un proceso de fusión de gastos si dos usuarios anónimos previos quieren unificar datos) para que el segundo dispositivo/usuario se sume al mismo espacio y ambos clientes escuchen `spaces/{spaceId}/expenses` vía `onSnapshot`.

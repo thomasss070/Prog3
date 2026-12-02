@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import '../styles/MainLayout.css';
+import OfflineBanner from '../components/OfllineBanner';
 
 const TABS = [
   { to: '/', label: 'Inicio', icon: '🏠', end: true },
@@ -10,6 +11,7 @@ const TABS = [
 function MainLayout() {
   return (
     <div className="layout">
+      <OfflineBanner />
       <div className="layout__content">
         <Outlet />
       </div>

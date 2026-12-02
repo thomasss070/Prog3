@@ -75,3 +75,9 @@
   cursor: pointer;
   background: #d32f2f;
 }
+
+.detail__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}

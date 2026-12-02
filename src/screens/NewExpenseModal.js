@@ -1,18 +1,37 @@
-// src/screens/NewExpenseModal.js
 import {
   StyleSheet, Text, View, TextInput, Button, Alert,
   KeyboardAvoidingView, ScrollView, Platform,
 } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 
-export default function NewExpenseModal({ navigation }) {
-  const { addExpense } = useExpenses();
+export default function NewExpenseModal({ route, navigation }) {
+  const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
+
+  const expenseToEdit = route?.params?.expenseToEdit ?? null;
+  const isEditing = Boolean(expenseToEdit?.id);
+
   const [nombreGasto, setNombreGasto] = useState('');
   const [monto, setMontoGasto] = useState('');
   const [categoria, setCategoriaGasto] = useState('');
+
+  useEffect(() => {
+    if (expenseToEdit) {
+      setNombreGasto(expenseToEdit.title ?? '');
+      setMontoGasto(
+        expenseToEdit.amount !== undefined && expenseToEdit.amount !== null
+          ? String(expenseToEdit.amount)
+          : ''
+      );
+      setCategoriaGasto(expenseToEdit.category ?? '');
+    } else {
+      setNombreGasto('');
+      setMontoGasto('');
+      setCategoriaGasto('');
+    }
+  }, [expenseToEdit]);
 
   const handleGuardar = () => {
     // Acepta coma decimal y convierte el texto antes de validar y guardar.
@@ -28,16 +47,28 @@ export default function NewExpenseModal({ navigation }) {
       return;
     }
 
-    addExpense({
+    const payload = {
       title: nombreGasto.trim(),
       amount,
       category: categoria.trim(),
-      notes: '',
-    });
+      notes: isEditing ? (expenseToEdit.notes ?? '') : '',
+    };
+
+    if (isEditing) {
+      updateExpense(expenseToEdit.id, payload);
+      Alert.alert(
+        'Gasto actualizado',
+        `Nombre: ${payload.title}\nMonto: ${amount}\nCategoría: ${payload.category}`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }]
+      );
+      return;
+    }
+
+    addExpense(payload);
 
     Alert.alert(
       'Gasto guardado',
-      `Nombre: ${nombreGasto.trim()}\nMonto: ${amount}\nCategoría: ${categoria}`,
+      `Nombre: ${payload.title}\nMonto: ${amount}\nCategoría: ${payload.category}`,
       [{ text: 'OK', onPress: () => navigation.goBack() }]
     );
   };
@@ -55,7 +86,7 @@ export default function NewExpenseModal({ navigation }) {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={[styles.headerTitle, { color: colors.text }]}>
-          Registrar Nuevo Gasto
+          {isEditing ? 'Editar Gasto' : 'Registrar Nuevo Gasto'}
         </Text>
 
         <Text style={[styles.label, { color: colors.text }]}>Nombre del Gasto:</Text>
@@ -108,7 +139,11 @@ export default function NewExpenseModal({ navigation }) {
         />
 
         <View style={styles.buttonContainer}>
-          <Button title="Guardar Gasto" onPress={handleGuardar} color="#007AFF" />
+          <Button
+            title={isEditing ? 'Actualizar' : 'Guardar Gasto'}
+            onPress={handleGuardar}
+            color="#007AFF"
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

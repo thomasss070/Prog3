@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CategoryBadge from '../components/CategoryBadge';
 import { useExpenses } from '../context/ExpensesContext';
 import '../styles/ExpenseDetailScreen.css';
+import NewExpenseModal from '../components/NewExpenseModal';
 
 function ExpenseDetailScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { expenses, removeExpense } = useExpenses();
+  const [isEditOpen, setIsEditOpen] = useState(false);
   // Leer por id permite mostrar también el estado de enlace obsoleto/eliminado.
   const expense = expenses.find((item) => item.id === id);
 
@@ -80,6 +83,16 @@ function ExpenseDetailScreen() {
             <dd>{expense.notes || 'Sin notas'}</dd>
           </div>
         </dl>
+
+        <div className="detail__actions">
+          <button
+            type="button"
+            className="detail__button"
+            onClick={() => setIsEditOpen(true)}
+          >
+            Editar
+          </button>
+
         <button
           type="button"
           className="detail__button detail__button--danger"
@@ -87,7 +100,14 @@ function ExpenseDetailScreen() {
         >
           Eliminar
         </button>
+      </div>
       </main>
+
+      <NewExpenseModal
+        open={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        expenseToEdit={expense}
+      />
     </div>
   );
 }

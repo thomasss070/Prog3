@@ -5,13 +5,15 @@ import '../styles/NewExpenseModal.css';
 
 const CATEGORIES = ['Comida', 'Transporte', 'Servicios'];
 
-function NewExpenseModal({ open, onClose }) {
+function NewExpenseModal({ open, onClose, expenseToEdit = null }) {
   const dialogRef = useRef(null);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [error, setError] = useState('');
-  const { addExpense } = useExpenses();
+  const { addExpense, updateExpense } = useExpenses();
+
+  const isEditing = Boolean(expenseToEdit);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -19,6 +21,31 @@ function NewExpenseModal({ open, onClose }) {
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Precarga los datos cuando se abre en modo edición o limpia al abrir en modo alta
+  useEffect(() => {
+    if (!open) return;
+
+    if (expenseToEdit) {
+      setTitle(expenseToEdit.title ?? '');
+      setAmount(
+        expenseToEdit.amount !== undefined && expenseToEdit.amount !== null
+          ? String(expenseToEdit.amount)
+          : ''
+      );
+      setCategory(
+        CATEGORIES.includes(expenseToEdit.category)
+          ? expenseToEdit.category
+          : CATEGORIES[0]
+      );
+      setError('');
+    } else {
+      setTitle('');
+      setAmount('');
+      setCategory(CATEGORIES[0]);
+      setError('');
+    }
+  }, [open, expenseToEdit]);
 
   const resetForm = () => {
     setTitle('');
@@ -48,13 +75,18 @@ function NewExpenseModal({ open, onClose }) {
       return;
     }
 
-    // Agrega el gasto al contexto y cierra el modal
-   addExpense({
-   title: title.trim(),
-   amount: parsedAmount,
-   category,
-   notes: '',
-  });
+    const payload = {
+      title: title.trim(),
+      amount: parsedAmount,
+      category,
+      notes: isEditing ? (expenseToEdit.notes ?? '') : '',
+    };
+
+    if (isEditing) {
+      updateExpense(expenseToEdit.id, payload);
+    } else {
+      addExpense(payload);
+    }
 
     onClose();
   };
@@ -71,7 +103,9 @@ function NewExpenseModal({ open, onClose }) {
       onClose={handleClose}
       onClick={handleBackdropClick}
     >
-      <h2 className="expense-modal__title">Nuevo gasto</h2>
+      <h2 className="expense-modal__title">
+        {isEditing ? 'Editar gasto' : 'Nuevo gasto'}
+      </h2>
 
       <form className="expense-modal__form" onSubmit={handleSubmit}>
         <div className="expense-modal__field">
@@ -147,7 +181,7 @@ function NewExpenseModal({ open, onClose }) {
             type="submit"
             className="expense-modal__button expense-modal__button--primary"
           >
-            Guardar
+           {isEditing ? 'Actualizar' : 'Guardar'}
           </button>
         </div>
       </form>

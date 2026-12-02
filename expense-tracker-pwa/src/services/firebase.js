@@ -1,5 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { initializeFirestore, persistentLocalCache } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -11,6 +16,31 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({}),
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager(),
+  }),
 });
+
+export const auth = getAuth(app);
+
+export function ensureAnonymousUser() {
+  return new Promise((resolve, reject) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        unsubscribe();
+        resolve(user);
+        return;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        unsubscribe();
+        resolve(cred.user);
+      } catch (err) {
+        unsubscribe();
+        reject(err);
+      }
+    });
+  });
+}

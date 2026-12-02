@@ -5,6 +5,7 @@ import { useExpenses } from '../context/ExpensesContext';
 export default function ExpenseDetailScreen({ route, navigation }) {
   const { expenses, removeExpense } = useExpenses();
   const { colors } = useTheme();
+
   // La navegación pasa el id para que el detalle siempre lea el estado actual.
   const expense = expenses.find((e) => e.id === route.params.id);
 
@@ -55,6 +56,10 @@ export default function ExpenseDetailScreen({ route, navigation }) {
       ) : null}
 
       <View style={styles.buttonContainer}>
+        <Button
+          title="Editar gasto"
+          onPress={() => navigation.navigate('NuevoGasto', { expenseToEdit: expense })}
+        />
         <Button title="Eliminar gasto" onPress={handleEliminar} color="#d32f2f" />
       </View>
     </View>
@@ -67,5 +72,5 @@ const styles = StyleSheet.create({
   amount: { fontSize: 20, color: '#007AFF', marginBottom: 20 },
   label: { fontSize: 14, color: '#666', marginTop: 12 },
   value: { fontSize: 16, color: '#333' },
-  buttonContainer: { marginTop: 30 },
+  buttonContainer: { marginTop: 30, gap: 10 },
 });

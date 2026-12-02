@@ -1,6 +1,13 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-
+import {
+  initializeAuth,
+  getAuth,
+  getReactNativePersistence,
+  signInAnonymously,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -10,5 +17,36 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const db = getFirestore(app);
+
+let authInstance;
+try {
+  authInstance = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage),
+  });
+} catch {
+  authInstance = getAuth(app);
+}
+
+export const auth = authInstance;
+
+export function ensureAnonymousUser() {
+  return new Promise((resolve, reject) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        unsubscribe();
+        resolve(user);
+        return;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        unsubscribe();
+        resolve(cred.user);
+      } catch (err) {
+        unsubscribe();
+        reject(err);
+      }
+    });
+  });
+}

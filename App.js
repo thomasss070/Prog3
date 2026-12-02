@@ -3,6 +3,7 @@ import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/
 import StackNavigator from './src/navigation/StackNavigator';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 import { SettingsProvider, useSettings } from './src/context/settingsContext';
+import OfflineBanner from './src/components/OfflineBanner';
 
 function AppContent() {
   const { isLoaded: expensesLoaded } = useExpenses();
@@ -17,9 +18,17 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer theme={settings.darkMode ? DarkTheme : DefaultTheme}>
-      <StackNavigator />
-    </NavigationContainer>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: settings.darkMode ? DarkTheme.colors.background : DefaultTheme.colors.background,
+      }}
+    >
+      <OfflineBanner />
+      <NavigationContainer theme={settings.darkMode ? DarkTheme : DefaultTheme}>
+        <StackNavigator />
+      </NavigationContainer>
+    </View>
   );
 }
 
@@ -32,4 +41,3 @@ export default function App() {
     </SettingsProvider>
   );
 }
-
