@@ -7,6 +7,13 @@ import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function NewExpenseModal({ route, navigation }) {
+
+      
+
+
+      const [testReceiptUrl, setTestReceiptUrl] = useState(null);
+const [uploadingTest, setUploadingTest] = useState(false);
+
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
 
