@@ -10,8 +10,8 @@ import {
   orderBy,
   serverTimestamp,
 } from 'firebase/firestore';
-import { getFirestore } from 'firebase/firestore';
 import { db, ensureAnonymousUser } from '../services/firebase';
+import { uploadReceipt } from '../services/cloudinary';
 
 const ExpensesContext = createContext(null);
 
@@ -41,6 +41,15 @@ export function ExpensesProvider({ children }) {
   const [expenses, setExpenses] = useState([]);
   const [userId, setUserId] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  // Resuelve receiptUrl: sube a Cloudinary si hay URI local nueva; si no, conserva la existente o null
+  const resolveReceiptUrl = async ({ receiptLocalUri, existingReceiptUrl = null }) => {
+    if (receiptLocalUri) {
+      // Se espera a Cloudinary antes de escribir en Firestore porque requiere conexión
+      return await uploadReceipt(receiptLocalUri);
+    }
+    return existingReceiptUrl ?? null;
+  };
 
   // Autenticación anónima + suscripción en tiempo real a users/{uid}/expenses
   useEffect(() => {
@@ -104,37 +113,57 @@ export function ExpensesProvider({ children }) {
     return collection(db, 'users', user.uid, 'expenses');
   };
 
-  // Alta en Firestore: no bloquea con await para que el modal cierre al instante (Optimistic UI)
-  const addExpense = (data) => {
-    const newExpense = {
-      title: typeof data.title === 'string' ? data.title.trim() : '',
-      amount: Number(data.amount),
-      category: data.category ?? '',
-      notes: typeof data.notes === 'string' ? data.notes.trim() : '',
-      createdAt: serverTimestamp(),
-    };
+  // Alta en Firestore: espera subida a Cloudinary si hay comprobante y guarda receiptUrl
+  const addExpense = async (data) => {
+    const { receiptLocalUri, ...rest } = data;
 
-    getExpensesCollection()
-      .then((colRef) => addDoc(colRef, newExpense))
-      .catch((error) => {
-        console.error('Error al guardar el gasto en Firestore:', error);
+    try {
+      const receiptUrl = await resolveReceiptUrl({
+        receiptLocalUri,
+        existingReceiptUrl: null,
       });
+
+      const newExpense = {
+        title: typeof rest.title === 'string' ? rest.title.trim() : '',
+        amount: Number(rest.amount),
+        category: rest.category ?? '',
+        notes: typeof rest.notes === 'string' ? rest.notes.trim() : '',
+        receiptUrl,
+        createdAt: serverTimestamp(),
+      };
+
+      const colRef = await getExpensesCollection();
+      return await addDoc(colRef, newExpense);
+    } catch (error) {
+      console.error('Error al subir el comprobante o guardar el gasto en Firestore:', error);
+      throw error; // Propaga el error para que la UI ofrezca reintentar o guardar sin comprobante
+    }
   };
 
-  // Edición en Firestore con updateDoc() (Optimistic UI; no pisa createdAt original)
-  const updateExpense = (id, data) => {
-    const updatedExpense = {
-      title: typeof data.title === 'string' ? data.title.trim() : '',
-      amount: Number(data.amount),
-      category: data.category ?? '',
-      notes: typeof data.notes === 'string' ? data.notes.trim() : '',
-    };
+  // Edición en Firestore con updateDoc(): no pisa createdAt original
+  const updateExpense = async (id, data, existingReceiptUrl = null) => {
+    const { receiptLocalUri, ...rest } = data;
 
-    getExpensesCollection()
-      .then((colRef) => updateDoc(doc(colRef, id), updatedExpense))
-      .catch((error) => {
-        console.error('Error al actualizar el gasto en Firestore:', error);
+    try {
+      const receiptUrl = await resolveReceiptUrl({
+        receiptLocalUri,
+        existingReceiptUrl,
       });
+
+      const updatedExpense = {
+        title: typeof rest.title === 'string' ? rest.title.trim() : '',
+        amount: Number(rest.amount),
+        category: rest.category ?? '',
+        notes: typeof rest.notes === 'string' ? rest.notes.trim() : '',
+        receiptUrl,
+      };
+
+      const colRef = await getExpensesCollection();
+      await updateDoc(doc(colRef, id), updatedExpense);
+    } catch (error) {
+      console.error('Error al subir el comprobante o actualizar el gasto en Firestore:', error);
+      throw error; // Propaga el error para que la UI ofrezca reintentar o guardar sin comprobante
+    }
   };
 
   // Baja en Firestore por ID de documento; onSnapshot actualiza al instante
@@ -144,6 +173,7 @@ export function ExpensesProvider({ children }) {
       await deleteDoc(doc(colRef, id));
     } catch (error) {
       console.error('Error al eliminar el gasto en Firestore:', error);
+      throw error;
     }
   };
 

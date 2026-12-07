@@ -12,13 +12,13 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 
 export default function NewExpenseModal({ route, navigation }) {
-  // Acciones del contexto global de gastos (Firestore + estado)
+  // Acciones del contexto global de gastos (subida a Cloudinary + persistencia en Firestore)
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
 
@@ -42,8 +42,21 @@ export default function NewExpenseModal({ route, navigation }) {
   const [monto, setMontoGasto] = useState('');
   const [categoria, setCategoriaGasto] = useState('');
 
-  // Sincroniza los campos y el comprobante al abrir en modo edición o alta nueva
+  // Evita envíos duplicados mientras se sube el comprobante o se guarda el gasto
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Marca si el usuario quitó explícitamente el comprobante existente al editar
+  const [receiptRemoved, setReceiptRemoved] = useState(false);
+
+  // Guarda el id inicializado para que re-renders de Firestore no pisen cambios locales
+  const initializedExpenseIdRef = useRef(undefined);
+
+  // Sincroniza los campos y el comprobante existente al abrir en edición o alta nueva
   useEffect(() => {
+    const currentId = expenseToEdit?.id ?? null;
+    if (initializedExpenseIdRef.current === currentId) return;
+    initializedExpenseIdRef.current = currentId;
+
     if (expenseToEdit) {
       setNombreGasto(expenseToEdit.title ?? '');
       setMontoGasto(
@@ -53,15 +66,47 @@ export default function NewExpenseModal({ route, navigation }) {
       );
       setCategoriaGasto(expenseToEdit.category ?? '');
       setReceiptUri(expenseToEdit.receiptUrl ?? null);
+      setReceiptRemoved(false);
     } else {
       setNombreGasto('');
       setMontoGasto('');
       setCategoriaGasto('');
       setReceiptUri(null);
+      setReceiptRemoved(false);
     }
   }, [expenseToEdit, setReceiptUri]);
 
-  const handleGuardar = () => {
+  // Limpia la vista previa local y registra que el comprobante fue quitado
+  const handleClearReceipt = () => {
+    clearReceipt();
+    setReceiptRemoved(true);
+  };
+
+  // Abre el flujo de captura y resetea el estado de eliminación si llega una foto nueva
+  const handleCapturePhoto = async () => {
+    setReceiptRemoved(false);
+    requestCaptureFlow();
+  };
+
+  // Abre la galería y resetea el estado de eliminación si se selecciona una foto
+  const handlePickFromGallery = async () => {
+    const selected = await pickFromGallery();
+    if (selected) {
+      setReceiptRemoved(false);
+    }
+  };
+
+  // Determina si la URI actual es una imagen local nueva (de cámara/galería)
+  // o una URL remota ya guardada previamente en el gasto editado
+  const isNewLocalUri = (uri) => {
+    if (!uri || typeof uri !== 'string') return false;
+    return !uri.startsWith('http://') && !uri.startsWith('https://');
+  };
+
+  // Ejecuta el guardado/actualización; si omitReceipt es true, guarda sin subir foto nueva
+  const persistExpense = async ({ omitReceipt = false } = {}) => {
+    if (isSubmitting) return;
+
     // Acepta coma decimal y convierte el texto antes de validar y guardar
     const amount = Number(monto.trim().replace(',', '.'));
 
@@ -75,33 +120,77 @@ export default function NewExpenseModal({ route, navigation }) {
       return;
     }
 
-    // Si hay comprobante optimizado, se envía receiptLocalUri para que el
-    // Context / servicio lo suba a Cloudinary y persista receiptUrl en Firestore
+    const hasNewLocalImage = !omitReceipt && isNewLocalUri(receiptUri);
+    const localUriToUpload = hasNewLocalImage ? receiptUri : null;
+
+    // Si el usuario quitó la foto o pidió omitirla, existingUrlToKeep queda en null.
+    // Si no cambió nada y sigue mostrando la URL remota original, se conserva.
+    const existingUrlToKeep =
+      omitReceipt || receiptRemoved || hasNewLocalImage
+        ? null
+        : (receiptUri ?? expenseToEdit?.receiptUrl ?? null);
+
     const payload = {
       title: nombreGasto.trim(),
       amount,
       category: categoria.trim(),
       notes: isEditing ? (expenseToEdit.notes ?? '') : '',
-      receiptLocalUri: receiptUri ?? null,
+      receiptLocalUri: localUriToUpload,
     };
 
-    if (isEditing) {
-      updateExpense(expenseToEdit.id, payload);
+    try {
+      setIsSubmitting(true);
+
+      if (isEditing) {
+        await updateExpense(expenseToEdit.id, payload, existingUrlToKeep);
+        Alert.alert(
+          'Gasto actualizado',
+          `Nombre: ${payload.title}\nMonto: ${amount}\nCategoría: ${payload.category}`,
+          [{ text: 'OK', onPress: () => navigation.goBack() }]
+        );
+        return;
+      }
+
+      // Se espera a Cloudinary (si hay comprobante) antes de cerrar el modal
+      await addExpense(payload);
+
       Alert.alert(
-        'Gasto actualizado',
+        'Gasto guardado',
         `Nombre: ${payload.title}\nMonto: ${amount}\nCategoría: ${payload.category}`,
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
-      return;
+    } catch (error) {
+      // Si había comprobante por subir y falló (por ejemplo, sin conexión),
+      // se ofrece reintentar o guardar el gasto sin comprobante
+      if (localUriToUpload) {
+        Alert.alert(
+          'Error al subir el comprobante',
+          'No se pudo subir la imagen (verificá tu conexión). Podés reintentar o guardar el gasto sin comprobante.',
+          [
+            {
+              text: 'Reintentar',
+              onPress: () => persistExpense({ omitReceipt: false }),
+            },
+            {
+              text: 'Guardar sin comprobante',
+              onPress: () => persistExpense({ omitReceipt: true }),
+            },
+            { text: 'Cancelar', style: 'cancel' },
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Error al guardar',
+          error?.message || 'No se pudo guardar el gasto.'
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
     }
+  };
 
-    addExpense(payload);
-
-    Alert.alert(
-      'Gasto guardado',
-      `Nombre: ${payload.title}\nMonto: ${amount}\nCategoría: ${payload.category}`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }]
-    );
+  const handleGuardar = () => {
+    persistExpense({ omitReceipt: false });
   };
 
   return (
@@ -134,6 +223,7 @@ export default function NewExpenseModal({ route, navigation }) {
           onChangeText={setNombreGasto}
           placeholder="Ingrese el nombre del gasto"
           placeholderTextColor="#999"
+          editable={!isSubmitting}
         />
 
         <Text style={[styles.label, { color: colors.text }]}>Monto:</Text>
@@ -151,6 +241,7 @@ export default function NewExpenseModal({ route, navigation }) {
           placeholder="Ingrese el monto"
           placeholderTextColor="#999"
           keyboardType="numeric"
+          editable={!isSubmitting}
         />
 
         <Text style={[styles.label, { color: colors.text }]}>Categoría:</Text>
@@ -167,6 +258,7 @@ export default function NewExpenseModal({ route, navigation }) {
           onChangeText={setCategoriaGasto}
           placeholder="Ingrese la categoría"
           placeholderTextColor="#999"
+          editable={!isSubmitting}
         />
 
         {/* Sección opcional para adjuntar comprobante vía cámara o galería */}
@@ -178,13 +270,13 @@ export default function NewExpenseModal({ route, navigation }) {
           <View style={styles.actionsRow}>
             <Button
               title="Fotografiar comprobante"
-              onPress={requestCaptureFlow}
-              disabled={isProcessing}
+              onPress={handleCapturePhoto}
+              disabled={isProcessing || isSubmitting}
             />
             <Button
               title="Elegir de la galería"
-              onPress={pickFromGallery}
-              disabled={isProcessing}
+              onPress={handlePickFromGallery}
+              disabled={isProcessing || isSubmitting}
               color="#555"
             />
           </View>
@@ -201,10 +293,15 @@ export default function NewExpenseModal({ route, navigation }) {
             <View style={styles.previewBox}>
               <Image source={{ uri: receiptUri }} style={styles.previewImage} />
               <View style={styles.actionsRow}>
-                <Button title="Volver a tomar" onPress={requestCaptureFlow} />
+                <Button
+                  title="Volver a tomar"
+                  onPress={handleCapturePhoto}
+                  disabled={isSubmitting}
+                />
                 <Button
                   title="Quitar foto"
-                  onPress={clearReceipt}
+                  onPress={handleClearReceipt}
+                  disabled={isSubmitting}
                   color="#b00020"
                 />
               </View>
@@ -212,10 +309,29 @@ export default function NewExpenseModal({ route, navigation }) {
           )}
         </View>
 
+        {/* Indicador de progreso mientras sube el comprobante o se guarda el gasto */}
+        {isSubmitting && (
+          <View style={styles.processingBox}>
+            <ActivityIndicator size="small" />
+            <Text style={{ color: colors.text }}>
+              {isNewLocalUri(receiptUri) ? 'Subiendo comprobante…' : 'Guardando gasto…'}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.buttonContainer}>
           <Button
-            title={isEditing ? 'Actualizar' : 'Guardar Gasto'}
+            title={
+              isSubmitting
+                ? isNewLocalUri(receiptUri)
+                  ? 'Subiendo comprobante…'
+                  : 'Guardando…'
+                : isEditing
+                  ? 'Actualizar'
+                  : 'Guardar Gasto'
+            }
             onPress={handleGuardar}
+            disabled={isSubmitting || isProcessing}
             color="#007AFF"
           />
         </View>

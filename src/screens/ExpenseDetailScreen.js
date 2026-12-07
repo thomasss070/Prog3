@@ -1,10 +1,23 @@
-import { StyleSheet, Text, View, Button, Alert } from 'react-native';
+import { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  Button,
+  Alert,
+  Image,
+  Pressable,
+  Modal,
+  ScrollView,
+} from 'react-native';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
+import { getReceiptImageUrl } from '../services/cloudinary';
 
 export default function ExpenseDetailScreen({ route, navigation }) {
   const { expenses, removeExpense } = useExpenses();
   const { colors } = useTheme();
+  const [isFullscreenVisible, setIsFullscreenVisible] = useState(false);
 
   // La navegación pasa el id para que el detalle siempre lea el estado actual.
   const expense = expenses.find((e) => e.id === route.params.id);
@@ -17,6 +30,11 @@ export default function ExpenseDetailScreen({ route, navigation }) {
       </View>
     );
   }
+
+  // Solicita a Cloudinary una versión de 800 px de ancho con calidad automática
+  const detailReceiptUrl = expense.receiptUrl
+    ? getReceiptImageUrl(expense.receiptUrl, 800)
+    : null;
 
   const handleEliminar = () => {
     Alert.alert('Eliminar gasto', `¿Querés eliminar "${expense.title}"?`, [
@@ -34,7 +52,12 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.container,
+        { backgroundColor: colors.background },
+      ]}
+    >
       <Text style={[styles.title, { color: colors.text }]}>{expense.title}</Text>
       <Text style={styles.amount}>${expense.amount}</Text>
 
@@ -55,6 +78,21 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         </>
       ) : null}
 
+      {/* Muestra el comprobante solo si el gasto tiene receiptUrl */}
+      {detailReceiptUrl ? (
+        <View style={styles.receiptContainer}>
+          <Text style={styles.label}>Comprobante</Text>
+          <Pressable onPress={() => setIsFullscreenVisible(true)}>
+            <Image
+              source={{ uri: detailReceiptUrl }}
+              style={styles.receiptImage}
+              resizeMode="cover"
+            />
+            <Text style={styles.tapHint}>Tocá la imagen para verla completa</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <View style={styles.buttonContainer}>
         <Button
           title="Editar gasto"
@@ -62,15 +100,66 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         />
         <Button title="Eliminar gasto" onPress={handleEliminar} color="#d32f2f" />
       </View>
-    </View>
+
+      {/* Visor a pantalla completa al tocar el comprobante */}
+      <Modal
+        visible={isFullscreenVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsFullscreenVisible(false)}
+      >
+        <View style={styles.fullscreenBackdrop}>
+          <Image
+            source={{ uri: detailReceiptUrl }}
+            style={styles.fullscreenImage}
+            resizeMode="contain"
+          />
+          <View style={styles.closeButtonWrapper}>
+            <Button
+              title="Cerrar"
+              onPress={() => setIsFullscreenVisible(false)}
+              color="#fff"
+            />
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#fff' },
+  container: { flexGrow: 1, padding: 20, backgroundColor: '#fff' },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 4 },
   amount: { fontSize: 20, color: '#007AFF', marginBottom: 20 },
   label: { fontSize: 14, color: '#666', marginTop: 12 },
   value: { fontSize: 16, color: '#333' },
+  receiptContainer: { marginTop: 8 },
+  receiptImage: {
+    width: '100%',
+    height: 240,
+    borderRadius: 10,
+    marginTop: 8,
+    backgroundColor: '#eee',
+  },
+  tapHint: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 6,
+  },
   buttonContainer: { marginTop: 30, gap: 10 },
+  fullscreenBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  fullscreenImage: {
+    width: '100%',
+    height: '80%',
+  },
+  closeButtonWrapper: {
+    marginTop: 20,
+    alignSelf: 'center',
+    minWidth: 140,
+  },
 });

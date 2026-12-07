@@ -1,6 +1,25 @@
 const CLOUD_NAME = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
 
+/**
+ * Inserta transformaciones de Cloudinary justo después de /upload/.
+ * Ejemplo: w_200,q_auto para miniaturas o w_800,q_auto para detalle.
+ * @param {string | null | undefined} url
+ * @param {number} width
+ * @returns {string | null}
+ */
+export function getReceiptImageUrl(url, width = 800) {
+  if (!url || typeof url !== 'string') return null;
+
+  const marker = '/upload/';
+  const index = url.indexOf(marker);
+  if (index === -1) return url;
+
+  const transformation = `w_${width},q_auto`;
+  return `${url.slice(0, index + marker.length)}${transformation}/${url.slice(index + marker.length)}`;
+}
+
+
 export async function uploadReceipt(imageUri) {
   if (!imageUri) {
     throw new Error('No se proporcionó ninguna imagen para subir.');

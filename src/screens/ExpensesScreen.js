@@ -26,10 +26,12 @@ export default function ExpensesScreen({ navigation }) {
           <TouchableOpacity
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           >
+            {/* Se pasa receiptUrl (puede ser null o undefined en gastos sin comprobante) */}
             <ExpenseItem
               description={item.title}
               amount={item.amount}
               category={item.category}
+              receiptUrl={item.receiptUrl}
             />
           </TouchableOpacity>
         )}
