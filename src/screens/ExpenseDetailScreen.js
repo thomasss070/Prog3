@@ -13,11 +13,13 @@ import {
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 import { getReceiptImageUrl } from '../services/cloudinary';
+import VoiceNotePlayer from '../components/VoiceNotePlayer';
 
 export default function ExpenseDetailScreen({ route, navigation }) {
-  const { expenses, removeExpense } = useExpenses();
+  const { expenses, removeExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
   const [isFullscreenVisible, setIsFullscreenVisible] = useState(false);
+  const [isRemovingReceipt, setIsRemovingReceipt] = useState(false);
 
   // La navegación pasa el id para que el detalle siempre lea el estado actual.
   const expense = expenses.find((e) => e.id === route.params.id);
@@ -32,9 +34,47 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   }
 
   // Solicita a Cloudinary una versión de 800 px de ancho con calidad automática
-  const detailReceiptUrl = expense.receiptUrl
-    ? getReceiptImageUrl(expense.receiptUrl, 800)
+  const receiptUri = expense.receiptUrl ?? expense.pendingReceiptLocalUri ?? null;
+  const detailReceiptUrl = receiptUri
+    ? getReceiptImageUrl(receiptUri, 800)
     : null;
+
+  const handleRemoveReceipt = () => {
+    Alert.alert('Quitar comprobante', '¿Querés quitar el comprobante de este gasto?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Quitar',
+        style: 'destructive',
+        onPress: async () => {
+          setIsRemovingReceipt(true);
+          try {
+            await updateExpense(
+              expense.id,
+              {
+                title: expense.title,
+                amount: expense.amount,
+                category: expense.category ?? '',
+                notes: expense.notes ?? '',
+                receiptLocalUri: null,
+                ...(expense.voiceNoteUri !== undefined
+                  ? { voiceNoteUri: expense.voiceNoteUri }
+                  : {}),
+              },
+              null
+            );
+            setIsFullscreenVisible(false);
+          } catch (error) {
+            Alert.alert(
+              'No se pudo quitar el comprobante',
+              error?.message || 'Intentá nuevamente.'
+            );
+          } finally {
+            setIsRemovingReceipt(false);
+          }
+        },
+      },
+    ]);
+  };
 
   const handleEliminar = () => {
     Alert.alert('Eliminar gasto', `¿Querés eliminar "${expense.title}"?`, [
@@ -78,7 +118,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         </>
       ) : null}
 
-      {/* Muestra el comprobante solo si el gasto tiene receiptUrl */}
+      {/* Muestra el comprobante remoto o el archivo local todavía pendiente de subir */}
       {detailReceiptUrl ? (
         <View style={styles.receiptContainer}>
           <Text style={styles.label}>Comprobante</Text>
@@ -90,6 +130,34 @@ export default function ExpenseDetailScreen({ route, navigation }) {
             />
             <Text style={styles.tapHint}>Tocá la imagen para verla completa</Text>
           </Pressable>
+          {expense.receiptUploadStatus === 'pending_upload' ? (
+            <Text style={[styles.tapHint, { color: colors.text }]}>
+              Pendiente de sincronización
+            </Text>
+          ) : null}
+          <View style={styles.receiptActions}>
+            <Button
+              title="Cambiar comprobante"
+              onPress={() =>
+                navigation.navigate('NuevoGasto', { expenseToEdit: expense })
+              }
+              disabled={isRemovingReceipt}
+            />
+            <Button
+              title="Quitar comprobante"
+              onPress={handleRemoveReceipt}
+              color="#d32f2f"
+              disabled={isRemovingReceipt}
+            />
+          </View>
+        </View>
+      ) : null}
+
+      {/* Reproductor de nota de voz si el gasto tiene voiceNoteUri */}
+      {expense.voiceNoteUri ? (
+        <View style={styles.receiptContainer}>
+          <Text style={styles.label}>Nota de voz</Text>
+          <VoiceNotePlayer uri={expense.voiceNoteUri} label="Nota de voz del gasto" />
         </View>
       ) : null}
 
@@ -134,6 +202,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, color: '#666', marginTop: 12 },
   value: { fontSize: 16, color: '#333' },
   receiptContainer: { marginTop: 8 },
+  receiptActions: { gap: 8, marginTop: 12 },
   receiptImage: {
     width: '100%',
     height: 240,

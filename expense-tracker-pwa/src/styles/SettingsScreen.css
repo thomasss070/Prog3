@@ -64,3 +64,63 @@
 .settings__switch:checked::after {
   transform: translateX(20px);
 }
+
+.settings__account {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+.settings__account h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.settings__account p {
+  line-height: 1.5;
+}
+
+.settings__account-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.settings__account-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.settings__account-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--app-background);
+  color: inherit;
+  font: inherit;
+}
+
+.settings__account-form button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings__account-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.settings__account-error {
+  margin: 0;
+  color: #b91c1c;
+}

@@ -84,6 +84,29 @@ function ExpenseDetailScreen() {
           </div>
         </dl>
 
+        {expense.receiptUrl ? (
+          <section className="detail__receipt">
+            <h2 className="detail__receipt-title">Comprobante</h2>
+            <a
+              href={expense.receiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir comprobante de ${expense.title}`}
+            >
+              <img
+                className="detail__receipt-image"
+                src={expense.receiptUrl}
+                alt={`Comprobante de ${expense.title}`}
+                loading="lazy"
+              />
+            </a>
+          </section>
+        ) : expense.receiptUploadStatus === 'pending_upload' ? (
+          <p className="detail__receipt-pending">
+            Comprobante pendiente de sincronización desde la app móvil.
+          </p>
+        ) : null}
+
         <div className="detail__actions">
           <button
             type="button"

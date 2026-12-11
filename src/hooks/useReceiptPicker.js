@@ -100,6 +100,7 @@ export function useReceiptPicker() {
     receiptUri,
     setReceiptUri,
     isProcessing,
+    processCapturedPhoto: processAsset,
     showPrePermission,
     requestCaptureFlow,
     cancelPrePermission,

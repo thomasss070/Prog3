@@ -12,6 +12,14 @@ function ExpenseCard({ expense }) {
           </span>
           <CategoryBadge category={expense.category} />
         </div>
+        {expense.receiptUrl ? (
+          <img
+            className="expense-card__receipt"
+            src={expense.receiptUrl}
+            alt={`Comprobante de ${expense.title}`}
+            loading="lazy"
+          />
+        ) : null}
         <span className="expense-card__amount">
           ${expense.amount.toLocaleString('es-AR')}
         </span>

@@ -1,3 +1,5 @@
+import { File, UploadType } from 'expo-file-system';
+
 const CLOUD_NAME = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
 
@@ -31,33 +33,29 @@ export async function uploadReceipt(imageUri) {
     );
   }
 
-  const fileResponse = await fetch(imageUri);
-  const blob = await fileResponse.blob();
-
-  const formData = new FormData();
-  formData.append('file', blob, 'receipt.jpg');
-  formData.append('upload_preset', UPLOAD_PRESET);
-
   const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    body: formData,
+  const response = await new File(imageUri).upload(endpoint, {
+    uploadType: UploadType.MULTIPART,
+    fieldName: 'file',
+    mimeType: 'image/jpeg',
+    parameters: { upload_preset: UPLOAD_PRESET },
   });
 
-  if (!response.ok) {
-    let errorDetail = `Error ${response.status} al subir el comprobante a Cloudinary.`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody?.error?.message) {
-        errorDetail = errorBody.error.message;
-      }
-    } catch {
-      // Si la respuesta no trae JSON válido, se mantiene el mensaje por defecto
-    }
-    throw new Error(errorDetail);
+  let data;
+  try {
+    data = JSON.parse(response.body);
+  } catch {
+    throw new Error(
+      `Cloudinary devolvió una respuesta inválida (HTTP ${response.status}).`
+    );
   }
 
-  const data = await response.json();
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(
+      data?.error?.message ||
+        `Error ${response.status} al subir el comprobante a Cloudinary.`
+    );
+  }
 
   if (!data?.secure_url) {
     throw new Error('Cloudinary no devolvió una URL segura (secure_url).');

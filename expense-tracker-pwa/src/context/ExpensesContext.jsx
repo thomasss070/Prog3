@@ -10,8 +10,8 @@ import {
   orderBy,
   serverTimestamp,
 } from 'firebase/firestore';
-import { getFirestore } from 'firebase/firestore';
-import { db, ensureAnonymousUser } from '../services/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db, ensureAnonymousUser } from '../services/firebase';
 
 const ExpensesContext = createContext(null);
 
@@ -40,57 +40,74 @@ export function ExpensesProvider({ children }) {
   // Estado de gastos sincronizado desde Firestore, uid actual y bandera de primera carga
   const [expenses, setExpenses] = useState([]);
   const [userId, setUserId] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Autenticación anónima + suscripción en tiempo real a users/{uid}/expenses
+  // Mantiene la suscripción alineada con la identidad activa, incluso al iniciar sesión.
   useEffect(() => {
     let isCancelled = false;
     let unsubscribeSnapshot = null;
+    let subscribedUid = null;
 
-    ensureAnonymousUser()
-      .then((user) => {
-        if (isCancelled || !user?.uid) return;
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (isCancelled) return;
+      if (!user) {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        subscribedUid = null;
+        setCurrentUser(null);
+        setUserId(null);
+        setExpenses([]);
+        setIsLoaded(false);
+        ensureAnonymousUser().catch((error) => {
+          console.error('Error al iniciar sesión anónima:', error);
+          if (!isCancelled) setIsLoaded(true);
+        });
+        return;
+      }
 
-        setUserId(user.uid);
+      setCurrentUser(user);
+      setUserId(user.uid);
+      if (subscribedUid === user.uid) return;
 
-        const expensesRef = collection(db, 'users', user.uid, 'expenses');
-        const q = query(expensesRef, orderBy('createdAt', 'desc'));
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      subscribedUid = user.uid;
+      setExpenses([]);
+      setIsLoaded(false);
 
-        unsubscribeSnapshot = onSnapshot(
-          q,
-          (snapshot) => {
-            const items = snapshot.docs.map((document) => {
-              // estimate evita que createdAt sea null mientras la escritura está pendiente offline
-              const data = document.data({ serverTimestamps: 'estimate' });
-              return {
-                id: document.id,
-                ...data,
-                createdAt: normalizeCreatedAt(data.createdAt),
-                hasPendingWrites: document.metadata.hasPendingWrites,
-              };
-            });
+      const expensesRef = collection(db, 'users', user.uid, 'expenses');
+      const q = query(expensesRef, orderBy('createdAt', 'desc'));
 
-            setExpenses(items);
-            setIsLoaded(true);
-          },
-          (error) => {
-            console.error('Error al escuchar gastos en Firestore:', error);
-            setIsLoaded(true);
-          }
-        );
-      })
-      .catch((error) => {
-        console.error('Error al iniciar sesión anónima:', error);
-        if (!isCancelled) {
+      unsubscribeSnapshot = onSnapshot(
+        q,
+        (snapshot) => {
+          const items = snapshot.docs.map((document) => {
+            // estimate evita que createdAt sea null mientras la escritura está pendiente offline
+            const data = document.data({ serverTimestamps: 'estimate' });
+            return {
+              id: document.id,
+              ...data,
+              createdAt: normalizeCreatedAt(data.createdAt),
+              hasPendingWrites: document.metadata.hasPendingWrites,
+            };
+          });
+
+          setExpenses(items);
+          setIsLoaded(true);
+        },
+        (error) => {
+          console.error('Error al escuchar gastos en Firestore:', error);
           setIsLoaded(true);
         }
-      });
+      );
+    });
 
     return () => {
       isCancelled = true;
-      if (unsubscribeSnapshot) {
-        unsubscribeSnapshot();
-      }
+      unsubscribeAuth();
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
     };
   }, []);
 
@@ -149,7 +166,14 @@ export function ExpensesProvider({ children }) {
 
   return (
     <ExpensesContext.Provider
-      value={{ expenses, isLoaded, addExpense, updateExpense, removeExpense }}
+      value={{
+        expenses,
+        isLoaded,
+        currentUser,
+        addExpense,
+        updateExpense,
+        removeExpense,
+      }}
     >
       {children}
     </ExpensesContext.Provider>

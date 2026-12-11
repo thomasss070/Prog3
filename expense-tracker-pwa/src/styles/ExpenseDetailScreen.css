@@ -59,6 +59,32 @@
   text-align: right;
 }
 
+.detail__receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail__receipt-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.detail__receipt-image {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  object-fit: contain;
+}
+
+.detail__receipt-pending {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 .detail__button {
   display: block;
   padding: 12px 16px;
