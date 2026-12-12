@@ -145,7 +145,7 @@ Sí podría implementarse en una **PWA / Web** utilizando las APIs estándar del
   - **Ventajas:** reutiliza la interfaz nativa de cámara del sistema operativo con menos código propio y una experiencia familiar para el usuario.
   - **Desventajas:** no permite superponer un recuadro guía personalizado ni controlar elementos propios de la interfaz de captura antes del disparo.
 
-  ### Captura personalizada con recuadro guía (`expo-camera`)
+ ### Captura personalizada con recuadro guía (`expo-camera`)
 
 - **Implementación:** se incorporó `ReceiptCameraModal` integrado en `NewExpenseModal` utilizando `CameraView` (`expo-camera`), con un recuadro guía superpuesto para encuadrar tickets o facturas y captura mediante `takePictureAsync()`.
 - **Comportamiento y limitación observada en Expo Go:** en el dispositivo/entorno probado con Expo Go, la superposición del recuadro guía, los controles de interfaz y la captura fotográfica con `takePictureAsync()` funcionan, pero la vista previa de video en vivo (`CameraView`) presenta limitaciones de renderizado dentro del entorno/contenedor modal, mostrándose en negro o recortada antes del disparo.

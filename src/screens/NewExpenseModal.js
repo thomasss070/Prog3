@@ -61,6 +61,7 @@ export default function NewExpenseModal({ route, navigation }) {
   const [nombreGasto, setNombreGasto] = useState('');
   const [monto, setMontoGasto] = useState('');
   const [categoria, setCategoriaGasto] = useState('');
+  const [nota, setNota] = useState('');
 
   // Evita envíos duplicados mientras se procesa o guarda el gasto
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,7 +81,7 @@ export default function NewExpenseModal({ route, navigation }) {
   const activeVoiceNoteUri =
     voiceNoteUri ?? (!voiceNoteRemoved ? (expenseToEdit?.voiceNoteUri ?? null) : null);
 
-  // Sincroniza los campos y el comprobante existente al abrir en edición o alta nueva
+  // Sincroniza los campos, la nota y el comprobante existente al abrir en edición o alta nueva
   useEffect(() => {
     const currentId = expenseToEdit?.id ?? null;
     if (initializedExpenseIdRef.current === currentId) return;
@@ -94,6 +95,7 @@ export default function NewExpenseModal({ route, navigation }) {
           : ''
       );
       setCategoriaGasto(expenseToEdit.category ?? '');
+      setNota(expenseToEdit.notes ?? '');
       setReceiptUri(
         expenseToEdit.receiptUrl ?? expenseToEdit.pendingReceiptLocalUri ?? null
       );
@@ -103,6 +105,7 @@ export default function NewExpenseModal({ route, navigation }) {
       setNombreGasto('');
       setMontoGasto('');
       setCategoriaGasto('');
+      setNota('');
       setReceiptUri(null);
       setReceiptRemoved(false);
       setVoiceNoteRemoved(false);
@@ -182,7 +185,7 @@ export default function NewExpenseModal({ route, navigation }) {
       title: nombreGasto.trim(),
       amount,
       category: categoria.trim(),
-      notes: isEditing ? (expenseToEdit.notes ?? '') : '',
+      notes: nota.trim(),
       receiptLocalUri: localUriToUpload,
       voiceNoteUri: activeVoiceNoteUri,
     };
@@ -191,6 +194,7 @@ export default function NewExpenseModal({ route, navigation }) {
       console.log('[MODAL] 1. Iniciando persistExpense', {
         isEditing,
         hasReceiptLocalUri: Boolean(payload.receiptLocalUri),
+        hasNotes: Boolean(payload.notes),
       });
       setIsSubmitting(true);
 
@@ -306,6 +310,27 @@ export default function NewExpenseModal({ route, navigation }) {
             onChangeText={setCategoriaGasto}
             placeholder="Ingrese la categoría"
             placeholderTextColor="#999"
+            editable={!isSubmitting}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>Nota (opcional):</Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.notesInput,
+              {
+                backgroundColor: colors.card,
+                color: colors.text,
+                borderColor: colors.border,
+              },
+            ]}
+            value={nota}
+            onChangeText={setNota}
+            placeholder="Agregá un detalle o comentario sobre el gasto..."
+            placeholderTextColor="#999"
+            multiline
+            numberOfLines={3}
+            textAlignVertical="top"
             editable={!isSubmitting}
           />
 
@@ -530,6 +555,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 15,
     backgroundColor: '#f9f9f9',
+  },
+  notesInput: {
+    minHeight: 84,
+    paddingTop: 12,
   },
   receiptSection: {
     marginBottom: 16,
