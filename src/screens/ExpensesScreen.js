@@ -1,7 +1,8 @@
-import { View, Text, FlatList, StyleSheet, Button, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, Button, TouchableOpacity } from 'react-native';
 import { useTheme } from '@react-navigation/native';
 import ExpenseItem from '../components/ExpensesItem';
 import { useExpenses } from '../context/ExpensesContext';
+import styles from './ExpensesScreen.styles';
 
 export default function ExpensesScreen({ navigation }) {
   const { expenses } = useExpenses();
@@ -50,16 +51,3 @@ export default function ExpensesScreen({ navigation }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#fff' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' },
-  emptyMessage: { color: '#666', fontSize: 16, paddingVertical: 24, textAlign: 'center' },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-  },
-  totalLabel: { fontSize: 18, fontWeight: 'bold' },
-  totalAmount: { fontSize: 18, fontWeight: 'bold' },
-});

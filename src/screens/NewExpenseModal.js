@@ -1,5 +1,4 @@
 import {
-  StyleSheet,
   Text,
   View,
   TextInput,
@@ -19,6 +18,7 @@ import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
 import VoiceNotePlayer from '../components/VoiceNotePlayer';
 import ReceiptCameraModal from '../components/ReceiptCameraModal';
+import styles from './NewExpenseModal.styles';
 
 export default function NewExpenseModal({ route, navigation }) {
   // Acciones del contexto global de gastos (subida a Cloudinary + persistencia en Firestore + cola offline)
@@ -245,9 +245,9 @@ export default function NewExpenseModal({ route, navigation }) {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={styles.screen}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={styles.keyboardAvoidingView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
@@ -395,7 +395,7 @@ export default function NewExpenseModal({ route, navigation }) {
             </Text>
 
             {!isMicAvailable ? (
-              <Text style={{ color: '#b00020', fontSize: 13 }}>
+              <Text style={styles.unavailableMessage}>
                 Micrófono no disponible en este dispositivo. Podés registrar el gasto normalmente.
               </Text>
             ) : (
@@ -431,7 +431,7 @@ export default function NewExpenseModal({ route, navigation }) {
             )}
 
             {micStatusMessage ? (
-              <Text style={{ color: '#666', fontSize: 13 }}>{micStatusMessage}</Text>
+              <Text style={styles.micStatusMessage}>{micStatusMessage}</Text>
             ) : null}
           </View>
 
@@ -527,89 +527,3 @@ export default function NewExpenseModal({ route, navigation }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 5,
-    color: '#333',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 15,
-    backgroundColor: '#f9f9f9',
-  },
-  notesInput: {
-    minHeight: 84,
-    paddingTop: 12,
-  },
-  receiptSection: {
-    marginBottom: 16,
-    gap: 10,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  processingBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
-  },
-  previewBox: {
-    marginTop: 6,
-    gap: 10,
-  },
-  previewImage: {
-    width: '100%',
-    height: 220,
-    borderRadius: 8,
-    resizeMode: 'cover',
-  },
-  buttonContainer: {
-    marginTop: 10,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    borderRadius: 12,
-    padding: 20,
-    gap: 14,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  modalBody: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 12,
-  },
-});

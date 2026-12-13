@@ -1,8 +1,8 @@
 
-import { StyleSheet, Text, View, Button } from 'react-native';
+import { Text, View, Button } from 'react-native';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
-
+import styles from './HomeScreen.styles';
 
 export default function HomeScreen({ onNavegarAGastos, navigation }) {
   const { expenses } = useExpenses();
@@ -44,35 +44,4 @@ export default function HomeScreen({ onNavegarAGastos, navigation }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 20,
-    marginBottom: 10,
-  },
-  description: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: '#666',
-  },
-  emptyMessage: { color: '#666', fontSize: 16, textAlign: 'center' },
-  summary: { alignItems: 'center', marginVertical: 16 },
-  summaryText: { fontSize: 16, fontWeight: '600', marginVertical: 4 },
-  buttonContainer: {
-    width: '100%',
-    paddingHorizontal: 20,
-  },
-});
  
