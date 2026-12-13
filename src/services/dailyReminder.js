@@ -10,6 +10,7 @@ Notifications.setNotificationHandler({
 });
 
 export async function enableDailyExpenseReminder(hour = 21, minute = 0) {
+  // Configura el canal de Android y solicita permisos si aún no existen.
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('daily-expenses', {
       name: 'Recordatorio de gastos',

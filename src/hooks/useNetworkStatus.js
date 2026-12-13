@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 
 export function useNetworkStatus() {
+  // Conserva el estado actual de conexión observado por NetInfo.
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {

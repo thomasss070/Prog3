@@ -5,6 +5,7 @@ import { CATEGORY_STYLES } from '../data/categories';
 import { getReceiptImageUrl } from '../services/cloudinary';
 
 export default function ExpenseItem({ description, amount, category, receiptUrl }) {
+  // Resuelve el icono y el color según la categoría del gasto.
   const { colors } = useTheme();
   const { icon, color } = CATEGORY_STYLES[category] || { icon: 'pricetag', color: '#999' };
 

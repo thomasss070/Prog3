@@ -13,9 +13,10 @@ import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 import { getReceiptImageUrl } from '../services/cloudinary';
 import VoiceNotePlayer from '../components/VoiceNotePlayer';
-import styles from './ExpenseDetailScreen.styles';
+import styles from '../styles/ExpenseDetailScreen.styles';
 
 export default function ExpenseDetailScreen({ route, navigation }) {
+  // Estado compartido y tema visual utilizados por la pantalla de detalle.
   const { expenses, removeExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
   const [isFullscreenVisible, setIsFullscreenVisible] = useState(false);
@@ -24,7 +25,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   // La navegación pasa el id para que el detalle siempre lea el estado actual.
   const expense = expenses.find((e) => e.id === route.params.id);
 
-  // Si el gasto ya no existe (por ejemplo, justo después de eliminarlo)
+  // Si el gasto ya no existe, por ejemplo justo después de eliminarlo.
   if (!expense) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -40,6 +41,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
     : null;
 
   const handleRemoveReceipt = () => {
+    // Confirma la acción antes de retirar el comprobante del gasto.
     Alert.alert('Quitar comprobante', '¿Querés quitar el comprobante de este gasto?', [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -77,6 +79,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   };
 
   const handleEliminar = () => {
+    // Solicita confirmación y vuelve al listado después de eliminar.
     Alert.alert('Eliminar gasto', `¿Querés eliminar "${expense.title}"?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -92,6 +95,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
   };
 
   return (
+    // El contenido desplazable permite consultar todo el detalle en pantallas pequeñas.
     <ScrollView
       contentContainerStyle={[
         styles.container,

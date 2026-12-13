@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 
 export default function OfflineBanner() {
+  // Escucha el estado de red y muestra el aviso solamente sin conexión.
   const isOnline = useNetworkStatus();
 
   if (isOnline) return null;

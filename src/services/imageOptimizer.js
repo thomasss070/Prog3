@@ -9,6 +9,7 @@ const MAX_WIDTH = 1200;
  * @returns {Promise<{ uri: string, width: number, height: number }>}
  */
 export async function optimizeReceiptImage(uri, width) {
+  // Redimensiona únicamente imágenes mayores al límite y comprime el resultado.
   if (!uri) {
     throw new Error('URI de imagen inválida para optimizar.');
   }

@@ -27,6 +27,7 @@ export default function DailyReminderButton({ hour = 21, minute = 0 }) {
   const formattedTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 
   const handleToggleReminder = async () => {
+    // Alterna el recordatorio y solicita permiso cuando corresponde.
     if (isUpdating) return;
     setIsUpdating(true);
 

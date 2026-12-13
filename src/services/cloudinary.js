@@ -23,6 +23,7 @@ export function getReceiptImageUrl(url, width = 800) {
 
 
 export async function uploadReceipt(imageUri) {
+  // Valida la configuración y envía la imagen mediante una carga multipart.
   if (!imageUri) {
     throw new Error('No se proporcionó ninguna imagen para subir.');
   }

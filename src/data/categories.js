@@ -1,3 +1,4 @@
+// Asocia categorías conocidas con su icono y color en las interfaces.
 export const CATEGORY_STYLES = {
   Comida: { icon: 'cart', color: '#4CAF50' },
   Transporte: { icon: 'car', color: '#FF9800' },

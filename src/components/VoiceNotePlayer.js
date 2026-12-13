@@ -24,6 +24,7 @@ export default function VoiceNotePlayer({ uri, label = 'Nota de voz' }) {
   const durationSec = Math.floor((status?.duration ?? 0));
 
   const handleTogglePlay = async () => {
+    // Pausa la reproducción o vuelve al inicio al terminar el audio.
     try {
       if (isPlaying) {
         player.pause();

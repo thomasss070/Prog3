@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Estilos de las preferencias y la vinculación de la cuenta.
 export default StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 20 },

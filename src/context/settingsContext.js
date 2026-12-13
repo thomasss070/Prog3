@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS = { notifications: false, darkMode: false };
 const SettingsContext = createContext(null);
 
 export function SettingsProvider({ children }) {
+  // Mantiene las preferencias en memoria y las carga desde AsyncStorage.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [isLoaded, setIsLoaded] = useState(false);
 

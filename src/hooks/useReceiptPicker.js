@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { optimizeReceiptImage } from '../services/imageOptimizer';
 
 export function useReceiptPicker() {
+  // Estado compartido por cámara, galería, permisos y vista previa.
   const [receiptUri, setReceiptUri] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPrePermission, setShowPrePermission] = useState(false);

@@ -40,6 +40,7 @@ async function updateQueuedReceipt(expenseId, localUri, update) {
   await savePendingReceiptQueue(next);
 }
 
+// Agrega o reemplaza el comprobante pendiente para un gasto específico.
 export async function enqueuePendingReceipt({
   userId,
   expenseId,

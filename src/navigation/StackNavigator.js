@@ -6,6 +6,7 @@ import ExpenseDetailScreen from '../screens/ExpenseDetailScreen';
 const Stack = createNativeStackNavigator();
 
 export default function StackNavigator() {
+  // Agrupa las pestañas con las pantallas modales de alta y detalle.
   return (
     <Stack.Navigator>
       <Stack.Screen

@@ -8,6 +8,7 @@ import {
 } from 'expo-audio';
 
 export function useVoiceNoteRecorder() {
+  // Administra el permiso, preparación y resultado de una grabación.
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder);
 

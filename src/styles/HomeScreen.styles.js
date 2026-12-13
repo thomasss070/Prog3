@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Estilos exclusivos de la pantalla inicial y su resumen.
 export default StyleSheet.create({
   container: {
     flex: 1,

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Estilos exclusivos del listado de gastos y su resumen.
 export default StyleSheet.create({
   container: { flex: 1, padding: 20, backgroundColor: '#fff' },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' },

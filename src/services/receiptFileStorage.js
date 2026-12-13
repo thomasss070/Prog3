@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 const pendingReceiptDirectory = new Directory(Paths.document, 'pending-receipts');
 
 export async function persistReceiptFile(sourceUri, expenseId) {
+  // Copia la imagen a una ubicación persistente mientras espera sincronización.
   if (!sourceUri || !expenseId) {
     throw new Error('Falta la imagen o el identificador del gasto.');
   }

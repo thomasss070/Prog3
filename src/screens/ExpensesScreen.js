@@ -2,9 +2,10 @@ import { View, Text, FlatList, Button, TouchableOpacity } from 'react-native';
 import { useTheme } from '@react-navigation/native';
 import ExpenseItem from '../components/ExpensesItem';
 import { useExpenses } from '../context/ExpensesContext';
-import styles from './ExpensesScreen.styles';
+import styles from '../styles/ExpensesScreen.styles';
 
 export default function ExpensesScreen({ navigation }) {
+  // Obtiene los gastos y colores para construir la vista actual.
   const { expenses } = useExpenses();
   const { colors } = useTheme();
   // El total se deriva del mismo estado que alimenta las filas de la lista.
@@ -19,11 +20,13 @@ export default function ExpensesScreen({ navigation }) {
         data={expenses}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
+          // Estado vacío: se muestra si no hay gastos registrados.
           <Text style={[styles.emptyMessage, { color: colors.text }]}>
             Todavía no registraste gastos.
           </Text>
         }
         renderItem={({ item }) => (
+          // Cada fila abre el detalle enviando únicamente el identificador.
           <TouchableOpacity
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           >
@@ -37,6 +40,7 @@ export default function ExpensesScreen({ navigation }) {
           </TouchableOpacity>
         )}
         ListFooterComponent={
+          // Pie de la lista que resume el total acumulado.
           <View style={styles.totalRow}>
             <Text style={[styles.totalLabel, { color: colors.text }]}>Total</Text>
             <Text style={[styles.totalAmount, { color: colors.text }]}>${total}</Text>

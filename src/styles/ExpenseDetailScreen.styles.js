@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Estilos exclusivos de la pantalla de detalle y su visor a pantalla completa.
 export default StyleSheet.create({
   container: { flexGrow: 1, padding: 20, backgroundColor: '#fff' },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 4 },

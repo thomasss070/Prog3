@@ -47,6 +47,7 @@ export default function ReceiptCameraModal({
   };
 
   const handleTakePhoto = async () => {
+    // Captura una foto y entrega su URI al formulario de comprobantes.
     if (!cameraRef.current || !isCameraReady || isTakingPhoto) return;
 
     try {

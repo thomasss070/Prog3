@@ -18,10 +18,10 @@ import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
 import VoiceNotePlayer from '../components/VoiceNotePlayer';
 import ReceiptCameraModal from '../components/ReceiptCameraModal';
-import styles from './NewExpenseModal.styles';
+import styles from '../styles/NewExpenseModal.styles';
 
 export default function NewExpenseModal({ route, navigation }) {
-  // Acciones del contexto global de gastos (subida a Cloudinary + persistencia en Firestore + cola offline)
+  // Acciones globales y tema usado para crear o actualizar un gasto.
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
 
@@ -58,6 +58,7 @@ export default function NewExpenseModal({ route, navigation }) {
   const expenseToEdit = route?.params?.expenseToEdit ?? null;
   const isEditing = Boolean(expenseToEdit?.id);
 
+  // Campos controlados del formulario.
   const [nombreGasto, setNombreGasto] = useState('');
   const [monto, setMontoGasto] = useState('');
   const [categoria, setCategoriaGasto] = useState('');
@@ -83,6 +84,7 @@ export default function NewExpenseModal({ route, navigation }) {
 
   // Sincroniza los campos, la nota y el comprobante existente al abrir en edición o alta nueva
   useEffect(() => {
+    // Inicializa una sola vez los campos según el gasto recibido por navegación.
     const currentId = expenseToEdit?.id ?? null;
     if (initializedExpenseIdRef.current === currentId) return;
     initializedExpenseIdRef.current = currentId;
@@ -114,6 +116,7 @@ export default function NewExpenseModal({ route, navigation }) {
 
   // Cierra el modal de forma segura incluso si no hay pantalla anterior en el stack
   const closeModalOrGoBack = () => {
+    // Vuelve al lugar anterior o navega directamente al listado como alternativa segura.
     if (navigation?.canGoBack?.()) {
       navigation.goBack();
     } else {
@@ -123,24 +126,28 @@ export default function NewExpenseModal({ route, navigation }) {
 
   // Limpia la vista previa local y registra que el comprobante fue quitado
   const handleClearReceipt = () => {
+    // Limpia la vista previa y marca explícitamente que el comprobante fue quitado.
     clearReceipt();
     setReceiptRemoved(true);
   };
 
   // Abre el flujo de captura del sistema y resetea el estado de eliminación si llega una foto nueva
   const handleCapturePhoto = async () => {
+    // Reinicia el estado de eliminación antes de abrir el flujo de captura.
     setReceiptRemoved(false);
     requestCaptureFlow();
   };
 
   // Abre la cámara personalizada con recuadro guía para encuadrar el ticket
   const handleOpenCustomCamera = () => {
+    // Abre la cámara con recuadro guía propia.
     setReceiptRemoved(false);
     setIsCustomCameraVisible(true);
   };
 
   // Abre la galería y resetea el estado de eliminación si se selecciona una foto
   const handlePickFromGallery = async () => {
+    // Selecciona una imagen y evita conservar el estado de comprobante eliminado.
     const selected = await pickFromGallery();
     if (selected) {
       setReceiptRemoved(false);
@@ -156,6 +163,7 @@ export default function NewExpenseModal({ route, navigation }) {
 
   // Ejecuta el guardado/actualización; si no hay conexión, el contexto encola el comprobante
   const persistExpense = async ({ omitReceipt = false } = {}) => {
+    // Valida, prepara y guarda el gasto mediante el contexto global.
     if (isSubmitting || isRecording) return;
 
     // Acepta coma decimal y convierte el texto antes de validar y guardar
@@ -231,11 +239,13 @@ export default function NewExpenseModal({ route, navigation }) {
   };
 
   const handleClearVoiceNote = () => {
+    // Quita la grabación activa y registra que no debe conservarse al editar.
     clearVoiceNote();
     setVoiceNoteRemoved(true);
   };
 
   const handleStartRecording = () => {
+    // Permite reemplazar una nota existente antes de iniciar una nueva grabación.
     setVoiceNoteRemoved(false);
     requestRecordingFlow();
   };
@@ -245,6 +255,7 @@ export default function NewExpenseModal({ route, navigation }) {
   };
 
   return (
+    // Contenedor principal del modal y su desplazamiento para evitar teclado.
     <View style={styles.screen}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}

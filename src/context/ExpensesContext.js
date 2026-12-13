@@ -55,7 +55,7 @@ function normalizeCreatedAt(value) {
 }
 
 export function ExpensesProvider({ children }) {
-  // Estado de gastos sincronizado desde Firestore, uid actual y bandera de primera carga
+  // Contiene el estado de gastos, usuario, cola offline y sincronización.
   const [expenses, setExpenses] = useState([]);
   const [queuedReceiptExpenses, setQueuedReceiptExpenses] = useState([]);
   const [userId, setUserId] = useState(null);

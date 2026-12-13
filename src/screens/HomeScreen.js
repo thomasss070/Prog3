@@ -2,9 +2,10 @@
 import { Text, View, Button } from 'react-native';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
-import styles from './HomeScreen.styles';
+import styles from '../styles/HomeScreen.styles';
 
 export default function HomeScreen({ onNavegarAGastos, navigation }) {
+  // Lee los gastos compartidos y el tema activo para mantener el resumen actualizado.
   const { expenses } = useExpenses();
   const { colors } = useTheme();
   // El resumen refleja las altas y bajas del Context sin mantener otro estado.
@@ -12,6 +13,7 @@ export default function HomeScreen({ onNavegarAGastos, navigation }) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Presentación principal de la aplicación. */}
       <Text style={[styles.title, { color: colors.text }]}>ExpenseTracker</Text>
       <Text style={[styles.subtitle, { color: colors.text }]}>¡Bienvenido/a!</Text>
       <Text style={[styles.description, { color: colors.text }]}>
@@ -19,10 +21,12 @@ export default function HomeScreen({ onNavegarAGastos, navigation }) {
       </Text>
 
       {expenses.length === 0 ? (
+        // Se informa al usuario cuando todavía no existen movimientos.
         <Text style={[styles.emptyMessage, { color: colors.text }]}>
           Todavía no registraste gastos.
         </Text>
       ) : (
+        // Los totales se calculan a partir del estado global, sin duplicar datos.
         <View style={styles.summary}>
           <Text style={[styles.summaryText, { color: colors.text }]}>
             Total registrado: ${total.toLocaleString('es-AR')}

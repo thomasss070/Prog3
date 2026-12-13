@@ -17,9 +17,10 @@ import {
 import { useSettings } from '../context/settingsContext';
 import DailyReminderButton from '../components/DailyReminderButton';
 import { auth, ensureAnonymousUser } from '../services/firebase';
-import styles from './SettingsScreen.styles';
+import styles from '../styles/SettingsScreen.styles';
 
 export default function SettingsScreen() {
+  // Lee las preferencias globales y los datos de vinculación de cuenta.
   const { settings, updateSetting } = useSettings();
   const { colors } = useTheme();
   const [email, setEmail] = useState('');
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
   const [isLinkingAccount, setIsLinkingAccount] = useState(false);
 
   useEffect(() => {
+    // Observa cambios de autenticación para mostrar el estado correcto de la cuenta.
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setIsAccountLinked(Boolean(user && !user.isAnonymous));
     });
@@ -35,6 +37,7 @@ export default function SettingsScreen() {
   }, []);
 
   const handleLinkAccount = async () => {
+    // Valida los datos y vincula el usuario anónimo con email y contraseña.
     const normalizedEmail = email.trim();
     if (!normalizedEmail || password.length < 6) {
       Alert.alert(

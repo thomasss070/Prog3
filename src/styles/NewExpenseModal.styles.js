@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Estilos del formulario, campos, adjuntos, vista previa y modales.
 export default StyleSheet.create({
   screen: { flex: 1 },
   keyboardAvoidingView: { flex: 1 },

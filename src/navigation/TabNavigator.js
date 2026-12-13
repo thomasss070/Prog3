@@ -6,6 +6,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
+  // Define las tres pestañas principales visibles desde la raíz.
   return (
     <Tab.Navigator>
       <Tab.Screen name="Inicio" component={HomeScreen} />
