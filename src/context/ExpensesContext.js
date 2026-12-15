@@ -1,73 +1,11 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import { AppState } from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
-import {
-  collection,
-  doc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  query,
-  orderBy,
-  serverTimestamp,
-} from 'firebase/firestore';
-
-import { auth, db, ensureAnonymousUser } from '../services/firebase';
-import { uploadReceipt } from '../services/cloudinary';
-import { persistReceiptFile } from '../services/receiptFileStorage';
-import {
-  enqueuePendingReceipt,
-  flushReceiptUploadQueue,
-  getPendingReceiptQueue,
-  removePendingReceipt,
-} from '../services/receiptUploadQueue';
-
-// ---------------------------------------------------------------------------
-// Configuracion del contexto
-// ---------------------------------------------------------------------------
+// Comparte con las pantallas el estado y las acciones del administrador de gastos.
+import { createContext, useContext } from 'react';
+import { useExpenseStore } from '../hooks/useExpenseStore';
 
 const ExpensesContext = createContext(null);
 
-// Convierte Timestamp de Firestore, fechas y otros formatos a una fecha ISO.
-function normalizeCreatedAt(value) {
-  if (!value) return new Date().toISOString();
-
-  if (typeof value.toDate === 'function') {
-    return value.toDate().toISOString();
-  }
-
-  if (typeof value === 'object' && typeof value.seconds === 'number') {
-    return new Date(value.seconds * 1000).toISOString();
-  }
-
-  const parsed = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? new Date().toISOString()
-    : parsed.toISOString();
-}
-
-function withTimeout(promise, ms = 3500) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Timeout de red')), ms)
-    ),
-  ]);
-}
-
-// ---------------------------------------------------------------------------
-// Provider y estado compartido
-// ---------------------------------------------------------------------------
-
 export function ExpensesProvider({ children }) {
+<<<<<<< HEAD
   const [expenses, setExpenses] = useState([]);
   const [queuedReceiptExpenses, setQueuedReceiptExpenses] = useState([]);
   const [userId, setUserId] = useState(null);
@@ -657,29 +595,16 @@ export function ExpensesProvider({ children }) {
       new Date(second.createdAt).getTime() -
       new Date(first.createdAt).getTime()
   );
+=======
+  const expenses = useExpenseStore();
+>>>>>>> b1ba65adf220c5d1e8f7d0309e38fbedeb37af3d
 
   return (
-    <ExpensesContext.Provider
-      value={{
-        expenses: visibleExpenses,
-        isLoaded,
-        pendingQueueCount,
-        isSyncingQueue,
-        lastSyncResult,
-        syncPendingReceipts,
-        addExpense,
-        updateExpense,
-        removeExpense,
-      }}
-    >
+    <ExpensesContext.Provider value={expenses}>
       {children}
     </ExpensesContext.Provider>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Hook de acceso
-// ---------------------------------------------------------------------------
 
 export function useExpenses() {
   const context = useContext(ExpensesContext);

@@ -1,26 +1,28 @@
+// Expone como estado React la conectividad actual observada por NetInfo.
 import { useEffect, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
+import { isInternetAvailable } from '../utils/network';
 
 export function useNetworkStatus() {
   // Conserva el estado actual de conexión observado por NetInfo.
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
-    NetInfo.fetch().then((state) => {
-      const connected = Boolean(
-        state.isConnected && state.isInternetReachable !== false
-      );
-      setIsOnline(connected);
+    let isActive = true;
+
+    isInternetAvailable().then((connected) => {
+      if (isActive) setIsOnline(connected);
     });
 
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      const connected = Boolean(
-        state.isConnected && state.isInternetReachable !== false
-      );
-      setIsOnline(connected);
+    const unsubscribe = NetInfo.addEventListener(async (state) => {
+      const connected = await isInternetAvailable(state);
+      if (isActive) setIsOnline(connected);
     });
 
-    return () => unsubscribe();
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, []);
 
   return isOnline;

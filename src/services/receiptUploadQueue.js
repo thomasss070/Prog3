@@ -1,16 +1,24 @@
+// Almacenamiento local persistente para guardar la cola entre reinicios de la app.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// Métodos de Firestore para crear o actualizar el gasto en la nube al sincronizar.
 import { doc, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+// Instancias y helper de autenticación anónima.
 import { auth, db, ensureAnonymousUser } from './firebase';
+// Servicio que sube la imagen a Cloudinary y devuelve la secure_url.
 import { uploadReceipt } from './cloudinary';
+// Helpers para copiar o borrar el archivo de imagen en una carpeta persistente del dispositivo.
 import {
   deletePersistedReceiptFile,
   persistReceiptFile,
 } from './receiptFileStorage';
 
+// Clave única en AsyncStorage donde se serializa el array de comprobantes pendientes.
 const QUEUE_STORAGE_KEY = '@expense_tracker_pending_receipt_queue_v1';
 
+// Bloqueo en memoria para evitar que dos sincronizaciones procesen la cola al mismo tiempo.
 let isFlushing = false;
 
+// Lee la cola desde AsyncStorage y valida que el resultado sea un arreglo.
 export async function getPendingReceiptQueue() {
   try {
     const raw = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
@@ -26,10 +34,12 @@ export async function getPendingReceiptQueue() {
   }
 }
 
+// Sobrescribe la cola completa en AsyncStorage.
 async function savePendingReceiptQueue(queue) {
   await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
 }
 
+// Actualiza un ítem puntual dentro de la cola (por ejemplo, su estado de error o URL subida).
 async function updateQueuedReceipt(expenseId, localUri, update) {
   const current = await getPendingReceiptQueue();
   const next = current.map((item) =>
@@ -50,6 +60,7 @@ export async function enqueuePendingReceipt({
   if (!expenseId || !localUri) return;
 
   const current = await getPendingReceiptQueue();
+  // Si ese gasto ya tenía un comprobante en cola, conserva sus datos previos si hace falta.
   const existingItem = current.find((item) => item.expenseId === expenseId);
   const resolvedUserId =
     (userId && userId !== 'offline-local-user' ? userId : null) ||
@@ -57,6 +68,7 @@ export async function enqueuePendingReceipt({
     existingItem?.userId ||
     null;
   const preservedExpenseData = expenseData || existingItem?.expenseData;
+  // Filtra el ítem anterior del mismo gasto para no duplicarlo en la cola.
   const filtered = current.filter((item) => item.expenseId !== expenseId);
 
   filtered.push({
@@ -69,6 +81,8 @@ export async function enqueuePendingReceipt({
   });
 
   await savePendingReceiptQueue(filtered);
+
+  // Si se reemplazó la foto por otra distinta, borra el archivo local viejo.
   if (existingItem?.localUri && existingItem.localUri !== localUri) {
     try {
       deletePersistedReceiptFile(existingItem.localUri);
@@ -78,6 +92,7 @@ export async function enqueuePendingReceipt({
   }
 }
 
+// Quita un comprobante de la cola y elimina su copia local persistida en disco.
 export async function removePendingReceipt(expenseId, expectedLocalUri = null) {
   const current = await getPendingReceiptQueue();
   const removedItems = current.filter(
@@ -104,6 +119,7 @@ export async function removePendingReceipt(expenseId, expectedLocalUri = null) {
  * 3. Quita el ítem de la cola si tuvo éxito.
  */
 export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress) {
+  // Evita ejecuciones paralelas si ya hay un flush activo.
   if (isFlushing) {
     const current = await getPendingReceiptQueue();
     return { processed: 0, remaining: current.length };
@@ -118,6 +134,7 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
       return { processed: 0, remaining: 0 };
     }
 
+    // Recorre secuencialmente cada comprobante pendiente de la cola.
     for (let i = 0; i < queue.length; i++) {
       const item = queue[i];
       if (onProgress) {
@@ -126,8 +143,11 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
 
       let targetUserId = item.userId;
       let localUri = item.localUri;
+      // Si en un intento previo ya se había subido a Cloudinary, reutiliza esa URL.
       let uploadedUrl = item.uploadedUrl || null;
+
       try {
+        // Resuelve un uid válido de Firebase Auth (descarta el placeholder offline).
         if (targetUserId === 'offline-local-user') {
           targetUserId = null;
         }
@@ -141,6 +161,7 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
           throw new Error('No se pudo resolver el usuario del comprobante.');
         }
 
+        // Asegura que el archivo exista en almacenamiento persistente y actualiza la ruta si cambió.
         localUri = await persistReceiptFile(item.localUri, item.expenseId);
         if (localUri !== item.localUri) {
           await updateQueuedReceipt(item.expenseId, item.localUri, (queuedItem) => ({
@@ -165,7 +186,7 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
           item.expenseId
         );
 
-        // Asegura que el gasto exista en la cuenta válida antes de asociar la foto.
+        // Crea o fusiona el documento del gasto en Firestore antes de asociar la URL de la foto.
         if (item.expenseData) {
           const expenseData = {
             ...item.expenseData,
@@ -176,6 +197,7 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
           await setDoc(expenseRef, expenseData, { merge: true });
         }
 
+        // Sube la imagen a Cloudinary si aún no tenía URL y la guarda en la cola como checkpoint.
         if (!uploadedUrl) {
           uploadedUrl = await uploadReceipt(localUri);
           if (!uploadedUrl) {
@@ -187,15 +209,18 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
           }));
         }
 
+        // Actualiza el gasto en Firestore con la URL remota y limpia el estado pendiente.
         await updateDoc(expenseRef, {
           receiptUrl: uploadedUrl,
           pendingReceiptLocalUri: null,
           receiptUploadStatus: 'uploaded',
         });
 
+        // Quita el ítem sincronizado de la cola y borra la imagen local.
         await removePendingReceipt(item.expenseId, localUri);
         processed += 1;
       } catch (error) {
+        // Si falla este ítem, guarda el error y suma un intento sin detener el resto de la cola.
         console.error(
           `No se pudo sincronizar el comprobante del gasto ${item.expenseId}:`,
           error
@@ -213,6 +238,7 @@ export async function flushReceiptUploadQueue(fallbackUserId = null, onProgress)
     const remaining = await getPendingReceiptQueue();
     return { processed, remaining: remaining.length };
   } finally {
+    // Libera el bloqueo al terminar toda la pasada.
     isFlushing = false;
   }
 }
