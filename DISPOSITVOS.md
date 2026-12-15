@@ -37,7 +37,6 @@ Si la persona usuaria rechaza el permiso (o cancela el pre-permiso):
 - **Cámara abierta tras aceptar el permiso:** [Docs/camara-abierta.jpeg](Docs/camara-abierta.jpeg) — Al aceptar el permiso, se abre automáticamente la cámara para tomar la foto.
 - **Rechazo de permiso y continuidad en el gasto:** [Docs/permiso-rechazado.jpeg](Docs/permiso-rechazado.jpeg) — Si se rechaza el permiso, vuelve a la pantalla del gasto sin mostrar alertas extra ni bloquear el flujo, permitiendo usar "Elegir de la galería" o guardar el gasto sin comprobante.
 
----
 
 ## 3. Optimización local de la imagen antes de subirla
 

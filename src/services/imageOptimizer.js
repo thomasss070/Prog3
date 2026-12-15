@@ -1,4 +1,4 @@
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 const MAX_WIDTH = 1200;
 
@@ -9,17 +9,20 @@ const MAX_WIDTH = 1200;
  * @returns {Promise<{ uri: string, width: number, height: number }>}
  */
 export async function optimizeReceiptImage(uri, width) {
-  // Redimensiona únicamente imágenes mayores al límite y comprime el resultado.
   if (!uri) {
     throw new Error('URI de imagen inválida para optimizar.');
   }
 
-  const actions = [];
+  const context = ImageManipulator.manipulate(uri);
+
+  // Redimensiona únicamente las imágenes mayores al límite.
   if (typeof width === 'number' && width > MAX_WIDTH) {
-    actions.push({ resize: { width: MAX_WIDTH } });
+    context.resize({ width: MAX_WIDTH });
   }
 
-  return manipulateAsync(uri, actions, {
+  const image = await context.renderAsync();
+
+  return image.saveAsync({
     compress: 0.6,
     format: SaveFormat.JPEG,
   });

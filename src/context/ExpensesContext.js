@@ -185,7 +185,7 @@ export function ExpensesProvider({ children }) {
   // Usuario, autenticacion y suscripcion a Firestore
   // -------------------------------------------------------------------------
 
-  useEffect(() => {
+  useEffect(() => { 
     // Banderas para evitar ejecutar lógica si el componente ya se desmontó,
     // duplicar la suscripción a Firestore o iniciar auth dos veces a la vez.
     let isCancelled = false;

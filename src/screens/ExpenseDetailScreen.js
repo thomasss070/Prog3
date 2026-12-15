@@ -1,3 +1,4 @@
+//pantalla de detalle de un gasto, con opción de ver comprobante a pantalla completa y reproducir nota de voz si existe.
 import { useState } from 'react';
 import {
   Text,

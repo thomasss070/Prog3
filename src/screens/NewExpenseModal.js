@@ -1,4 +1,4 @@
-import {
+import { //importaciones de React Native y hooks de React
   Text,
   View,
   TextInput,
@@ -10,7 +10,7 @@ import {
   Image,
   Modal,
   ActivityIndicator,
-} from 'react-native';
+} from 'react-native'; //importaciones de React Native y hooks de React
 import { useEffect, useState, useRef } from 'react';
 import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
@@ -20,7 +20,8 @@ import VoiceNotePlayer from '../components/VoiceNotePlayer';
 import ReceiptCameraModal from '../components/ReceiptCameraModal';
 import styles from '../styles/NewExpenseModal.styles';
 
-export default function NewExpenseModal({ route, navigation }) {
+// Componente principal del modal para crear o editar un gasto, con campos controlados y validación.
+export default function NewExpenseModal({ route, navigation }) { // Recibe parámetros de navegación para editar un gasto existente o crear uno nuevo.
   // Acciones globales y tema usado para crear o actualizar un gasto.
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
@@ -54,7 +55,7 @@ export default function NewExpenseModal({ route, navigation }) {
     stopRecording,
     clearVoiceNote,
   } = useVoiceNoteRecorder();
-
+  // Lee el gasto a editar si se pasó por navegación; si no, es un nuevo gasto
   const expenseToEdit = route?.params?.expenseToEdit ?? null;
   const isEditing = Boolean(expenseToEdit?.id);
 
@@ -78,24 +79,25 @@ export default function NewExpenseModal({ route, navigation }) {
 
   // Marca si el usuario quitó explícitamente la nota de voz existente al editar
   const [voiceNoteRemoved, setVoiceNoteRemoved] = useState(false);
-
+  
+  // Determina la URI activa de la nota de voz según el estado actual y si se quitó o no
   const activeVoiceNoteUri =
     voiceNoteUri ?? (!voiceNoteRemoved ? (expenseToEdit?.voiceNoteUri ?? null) : null);
 
   // Sincroniza los campos, la nota y el comprobante existente al abrir en edición o alta nueva
-  useEffect(() => {
+  useEffect(() => { // para inicializar los campos del formulario según el gasto a editar o limpiar para un nuevo gasto
     // Inicializa una sola vez los campos según el gasto recibido por navegación.
     const currentId = expenseToEdit?.id ?? null;
     if (initializedExpenseIdRef.current === currentId) return;
     initializedExpenseIdRef.current = currentId;
-
+   // Si hay un gasto a editar, llena los campos con sus valores; si no, limpia los campos para un nuevo gasto.
     if (expenseToEdit) {
       setNombreGasto(expenseToEdit.title ?? '');
       setMontoGasto(
         expenseToEdit.amount !== undefined && expenseToEdit.amount !== null
           ? String(expenseToEdit.amount)
           : ''
-      );
+      ); 
       setCategoriaGasto(expenseToEdit.category ?? '');
       setNota(expenseToEdit.notes ?? '');
       setReceiptUri(
