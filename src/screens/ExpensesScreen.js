@@ -3,20 +3,18 @@ import { useTheme } from '@react-navigation/native';
 import ExpenseItem from '../components/ExpensesItem';
 import { useExpenses } from '../context/ExpensesContext';
 import styles from '../styles/ExpensesScreen.styles';
-
+// Pantalla que muestra la lista de gastos registrados, con resumen y navegación a detalle o creación de nuevos gastos.
 export default function ExpensesScreen({ navigation }) {
-  // Obtiene los gastos y colores para construir la vista actual.
-  const { expenses } = useExpenses();
+  const { expenses } = useExpenses(); 
   const { colors } = useTheme();
-  // El total se deriva del mismo estado que alimenta las filas de la lista.
-  const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+  const total = expenses.reduce((sum, item) => sum + item.amount, 0); //calcula el total de gastos para mostrarlo en la parte inferior de la lista
 
   // La navegación envía solo el id; el detalle consulta el gasto en el Context.
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[styles.title, { color: colors.text }]}>Mis gastos</Text>
 
-      <FlatList
+      <FlatList // representa cada movimiento con un componente reutilizable
         data={expenses}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
@@ -26,8 +24,7 @@ export default function ExpensesScreen({ navigation }) {
           </Text>
         }
         renderItem={({ item }) => (
-          // Cada fila abre el detalle enviando únicamente el identificador.
-          <TouchableOpacity
+          <TouchableOpacity// permite que cada gasto sea presionable para navegar al detalle.
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           >
             {/* Se pasa receiptUrl (puede ser null o undefined en gastos sin comprobante) */}

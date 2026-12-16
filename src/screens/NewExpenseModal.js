@@ -21,7 +21,7 @@ import ReceiptCameraModal from '../components/ReceiptCameraModal';
 import styles from '../styles/NewExpenseModal.styles';
 
 // Componente principal del modal para crear o editar un gasto, con campos controlados y validación.
-export default function NewExpenseModal({ route, navigation }) { // Recibe parámetros de navegación para editar un gasto existente o crear uno nuevo.
+export default function NewExpenseModal({ route, navigation }) { 
   // Acciones globales y tema usado para crear o actualizar un gasto.
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
@@ -356,8 +356,8 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
             <View style={styles.actionsRow}>
               <Button
                 title="Fotografiar comprobante"
-                onPress={handleCapturePhoto}
-                disabled={isProcessing || isSubmitting || isRecording}
+                onPress={handleCapturePhoto} // hook que encapsula el flujo de captura del sistema y resetea el estado de eliminación si llega una foto nueva
+                disabled={ isProcessing || isSubmitting || isRecording} // desabilita mientras se procesa la imagen, se guarda el gasto o se graba audio
               />
               <Button
                 title="Cámara con guía"

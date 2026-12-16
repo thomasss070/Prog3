@@ -11,12 +11,13 @@ import {
   Linking,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-
+// Componente modal que permite capturar una foto del comprobante de gasto.
 export default function ReceiptCameraModal({
-  visible,
-  onClose,
-  onCapturePhoto,
+  visible,                          // Booleano que controla la visibilidad del modal.
+  onClose,                          // Función que se llama al cerrar el modal.
+  onCapturePhoto,                   // Función que se llama al capturar la foto, recibe la URI de la imagen.
 }) {
+
   const cameraRef = useRef(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [isCameraReady, setIsCameraReady] = useState(false);

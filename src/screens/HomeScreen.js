@@ -5,10 +5,10 @@ import { useExpenses } from '../context/ExpensesContext';
 import styles from '../styles/HomeScreen.styles';
 
 export default function HomeScreen({ onNavegarAGastos, navigation }) {
-  // Lee los gastos compartidos y el tema activo para mantener el resumen actualizado.
-  const { expenses } = useExpenses();
+  // Se obtiene el estado global de gastos y el tema actual.
+  const { expenses } = useExpenses(); 
   const { colors } = useTheme();
-  // El resumen refleja las altas y bajas del Context sin mantener otro estado.
+  // Se calcula el total de gastos registrados para mostrarlo en la pantalla principal.
   const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
   return (
@@ -27,7 +27,7 @@ export default function HomeScreen({ onNavegarAGastos, navigation }) {
         </Text>
       ) : (
         // Los totales se calculan a partir del estado global, sin duplicar datos.
-        <View style={styles.summary}>
+        <View style={styles.summary}> 
           <Text style={[styles.summaryText, { color: colors.text }]}>
             Total registrado: ${total.toLocaleString('es-AR')}
           </Text>
