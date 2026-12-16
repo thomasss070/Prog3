@@ -1,4 +1,4 @@
-// Coordina autenticación, datos de gastos y sincronización para el contexto.
+// Coordina autenticación, datos de gastos y sincronización para el context.
 import { useEffect, useState } from 'react';
 import {
   enqueuePendingReceipt,

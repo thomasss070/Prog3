@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { CATEGORY_STYLES } from '../data/categories';
 import { getReceiptImageUrl } from '../services/cloudinary';
-
+ // Componente que representa un gasto individual en la lista de gastos, mostrando descripción, monto, categoría y miniatura del comprobante si existe.
 export default function ExpenseItem({ description, amount, category, receiptUrl }) {
   // Resuelve el icono y el color según la categoría del gasto.
   const { colors } = useTheme();

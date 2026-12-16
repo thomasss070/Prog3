@@ -25,7 +25,7 @@ export default function NewExpenseModal({ route, navigation }) {
   // Acciones globales y tema usado para crear o actualizar un gasto.
   const { addExpense, updateExpense } = useExpenses();
   const { colors } = useTheme();
-
+  
   // Hook que encapsula cámara, galería, pre-permiso y optimización local
   const {
     receiptUri,
@@ -166,7 +166,7 @@ export default function NewExpenseModal({ route, navigation }) {
   // Ejecuta el guardado/actualización; si no hay conexión, el contexto encola el comprobante
   const persistExpense = async ({ omitReceipt = false } = {}) => {
     // Valida, prepara y guarda el gasto mediante el contexto global.
-    if (isSubmitting || isRecording) return;
+    if (isSubmitting || isRecording) return;  // evita envíos duplicados o mientras se graba audio
 
     // Acepta coma decimal y convierte el texto antes de validar y guardar
     const amount = Number(monto.trim().replace(',', '.'));
@@ -181,15 +181,9 @@ export default function NewExpenseModal({ route, navigation }) {
       return;
     }
 
-    const hasNewLocalImage = !omitReceipt && isNewLocalUri(receiptUri);
-    const localUriToUpload = hasNewLocalImage ? receiptUri : null;
-
-    // Si el usuario quitó la foto o pidió omitirla, existingUrlToKeep queda en null.
-    // Si no cambió nada y sigue mostrando la URL remota original, se conserva.
-    const existingUrlToKeep =
-      omitReceipt || receiptRemoved || hasNewLocalImage
-        ? null
-        : (receiptUri ?? expenseToEdit?.receiptUrl ?? null);
+    
+    const hasNewLocalImage = !omitReceipt && isNewLocalUri(receiptUri); // Determina si la URI actual es una imagen local nueva (de cámara/galería) o una URL remota ya guardada previamente en el gasto editado
+    const localUriToUpload = hasNewLocalImage ? receiptUri : null; 
 
     const payload = {
       title: nombreGasto.trim(),
@@ -261,7 +255,7 @@ export default function NewExpenseModal({ route, navigation }) {
     <View style={styles.screen}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined} // Ajusta el comportamiento del teclado según la plataforma (padding en iOS, ninguno en Android)
       >
         <ScrollView
           contentContainerStyle={[

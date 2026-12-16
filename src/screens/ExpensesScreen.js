@@ -27,7 +27,7 @@ export default function ExpensesScreen({ navigation }) {
           <TouchableOpacity// permite que cada gasto sea presionable para navegar al detalle.
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           >
-            {/* Se pasa receiptUrl (puede ser null o undefined en gastos sin comprobante) */}
+            {/* Se pasa receiptUrl para mostrar el comprobante (puede ser null o undefined en gastos sin comprobante) */}
             <ExpenseItem
               description={item.title}
               amount={item.amount}
