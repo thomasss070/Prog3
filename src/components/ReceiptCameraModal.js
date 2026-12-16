@@ -12,22 +12,29 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
+// Modal de cámara con recuadro guía para capturar comprobantes dentro de la app
 export default function ReceiptCameraModal({
   visible,
   onClose,
   onCapturePhoto,
 }) {
+  // Referencia imperativa a CameraView para disparar takePictureAsync
   const cameraRef = useRef(null);
+  // Hook de expo-camera que expone el estado del permiso y la función para solicitarlo
   const [permission, requestPermission] = useCameraPermissions();
+  // Indica si la vista previa de la cámara ya terminó de montarse y está lista para sacar fotos
   const [isCameraReady, setIsCameraReady] = useState(false);
+  // Evita disparos múltiples mientras se captura o procesa una foto
   const [isTakingPhoto, setIsTakingPhoto] = useState(false);
 
+  // Reinicia los estados internos de cámara/captura y cierra el modal
   const handleClose = () => {
     setIsCameraReady(false);
     setIsTakingPhoto(false);
     onClose();
   };
 
+  // Solicita permiso de cámara; si quedó bloqueado permanentemente, ofrece ir a Ajustes
   const handleRequestCameraPermission = async () => {
     try {
       const res = await requestPermission();
@@ -46,8 +53,9 @@ export default function ReceiptCameraModal({
     }
   };
 
+  // Captura la foto del comprobante, la envía al callback padre y cierra el modal
   const handleTakePhoto = async () => {
-    // Captura una foto y entrega su URI al formulario de comprobantes.
+    // Bloquea si la cámara aún no está montada, no está lista o ya hay una captura en curso
     if (!cameraRef.current || !isCameraReady || isTakingPhoto) return;
 
     try {
@@ -56,6 +64,7 @@ export default function ReceiptCameraModal({
         quality: 0.8,
       });
 
+      // Si se obtuvo una URI válida, delega su procesamiento al componente padre antes de cerrar
       if (photo?.uri) {
         await onCapturePhoto(photo);
         handleClose();
@@ -67,6 +76,7 @@ export default function ReceiptCameraModal({
         'No se pudo capturar o procesar la foto del comprobante. Podés volver a intentarlo.'
       );
     } finally {
+      // Libera el estado de captura tanto si salió bien como si hubo error
       setIsTakingPhoto(false);
     }
   };
@@ -78,12 +88,14 @@ export default function ReceiptCameraModal({
       onRequestClose={handleClose}
     >
       <View style={styles.root}>
+        {/* Si el modal no está visible no renderiza contenido; si permission es null, muestra carga inicial */}
         {!visible ? null : !permission ? (
           <View style={styles.centered}>
             <ActivityIndicator size="large" color="#fff" />
             <Text style={styles.permissionText}>Verificando permiso de cámara...</Text>
           </View>
         ) : !permission.granted ? (
+          /* Pantalla alternativa cuando el permiso de cámara todavía no fue concedido */
           <View style={styles.permissionBox}>
             <Text style={styles.permissionTitle}>Permiso de cámara requerido</Text>
             <Text style={styles.permissionText}>
@@ -95,6 +107,7 @@ export default function ReceiptCameraModal({
             </View>
           </View>
         ) : (
+          /* Vista principal de cámara trasera con recuadro guía y botón disparador */
           <View style={styles.cameraContainer}>
             <CameraView
               ref={cameraRef}
@@ -109,7 +122,9 @@ export default function ReceiptCameraModal({
               }
             />
 
+            {/* Capa superpuesta de controles; pointerEvents="box-none" deja pasar toques a hijos interactivos */}
             <View style={styles.overlay} pointerEvents="box-none">
+              {/* Barra superior con botón Cerrar e indicador de estado de la cámara */}
               <View style={styles.topBar}>
                 <Pressable style={styles.smallBtn} onPress={handleClose}>
                   <Text style={styles.smallBtnText}>Cerrar</Text>
@@ -119,6 +134,7 @@ export default function ReceiptCameraModal({
                 </Text>
               </View>
 
+              {/* Recuadro guía central; pointerEvents="none" evita bloquear toques sobre la cámara */}
               <View style={styles.guideContainer} pointerEvents="none">
                 <Text style={styles.guideHint}>
                   Alineá el ticket o factura dentro del recuadro
@@ -126,6 +142,7 @@ export default function ReceiptCameraModal({
                 <View style={styles.guideFrame} />
               </View>
 
+              {/* Barra inferior con el botón disparador (shutter) */}
               <View style={styles.bottomBar}>
                 <Pressable
                   style={[

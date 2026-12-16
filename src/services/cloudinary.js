@@ -13,6 +13,8 @@ const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
  * @param {number} width
  * @returns {string | null}
  */
+
+// Devuelve la URL de la imagen con transformación de ancho y calidad automática.
 export function getReceiptImageUrl(url, width = 800) {
   // Si no hay URL o no es un string válido, no devuelve imagen.
   if (!url || typeof url !== 'string') return null;
@@ -29,6 +31,9 @@ export function getReceiptImageUrl(url, width = 800) {
   return `${url.slice(0, index + marker.length)}${transformation}/${url.slice(index + marker.length)}`;
 }
 
+
+
+// Sube un comprobante a Cloudinary y devuelve la URL segura (HTTPS) para guardarla en Firestore.
 export async function uploadReceipt(imageUri) {
   // Verifica que exista una URI local de imagen antes de intentar subirla.
   if (!imageUri) {

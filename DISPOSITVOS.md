@@ -20,22 +20,25 @@ La decisión se responde directamente desde la necesidad funcional de la histori
 ## 2. Gestión de permisos (cuándo se piden, qué ve la persona usuaria y rechazo)
 
 ### Cuándo se piden
-Los permisos **no** se solicitan al abrir la aplicación ni al montar `NewExpenseModal`. Se piden de forma *just-in-time* (**cuando la persona usuaria presiona "Fotografiar comprobante"**), explicando antes el motivo.
+Los permisos **no** se solicitan al abrir la aplicación ni al montar `NewExpenseModal`. Se piden de forma *just-in-time* cuando la persona usuaria elige **Fotografiar comprobante** o **Elegir de la galería**.
 
 ### Qué ve la persona usuaria
 1. **Pre-Permission Dialog propio (modal en `NewExpenseModal`):** antes de invocar al sistema operativo, se muestra un diálogo claro indicando que se necesita usar la cámara para fotografiar tickets o facturas y adjuntarlos al gasto, con las opciones **Cancelar** y **Continuar**.
 2. **Diálogo de permiso del sistema operativo:** si la persona usuaria toca **Continuar** y aún no otorgó el permiso, el SO presenta su diálogo nativo de permiso de cámara.
 3. **Flujo de captura / vista previa:** si acepta, se abre la cámara y, al tomar la foto, la imagen pasa por la optimización local y se muestra en la vista previa con opciones para **Volver a tomar** o **Quitar foto**.
+4. **Selección desde la galería:** al tocar **Elegir de la galería**, se solicita el permiso de fotos antes de abrir el selector cuando la plataforma lo requiere. En Android 13 o posterior el selector del sistema permite elegir fotos sin conceder acceso general a la biblioteca, por lo que puede no aparecer un diálogo de permiso.
 
 ### Qué pasa si rechaza el permiso
-Si la persona usuaria rechaza el permiso (o cancela el pre-permiso):
+Si la persona usuaria rechaza el permiso de cámara (o cancela el pre-permiso):
 - La aplicación **no se bloquea ni falla**.
-- Regresa a la pantalla del gasto sin mostrar mensajes extra y mantiene disponible la alternativa de **Elegir de la galería**, además de poder guardar el gasto sin comprobante.
+- Puede intentar elegir una imagen de la galería, que solicita su permiso por separado, o guardar el gasto sin comprobante.
+
+Si también rechaza el permiso de fotos en una plataforma que lo requiere, puede continuar con el formulario y guardar el gasto sin comprobante.
 
 ### Capturas de pantalla
 - **Aviso al solicitar permiso:** [Docs/aviso-permiso.jpeg](Docs/aviso-permiso.jpeg) — Se muestra al presionar "Fotografiar comprobante" en la pantalla de alta/edición del gasto.
 - **Cámara abierta tras aceptar el permiso:** [Docs/camara-abierta.jpeg](Docs/camara-abierta.jpeg) — Al aceptar el permiso, se abre automáticamente la cámara para tomar la foto.
-- **Rechazo de permiso y continuidad en el gasto:** [Docs/permiso-rechazado.jpeg](Docs/permiso-rechazado.jpeg) — Si se rechaza el permiso, vuelve a la pantalla del gasto sin mostrar alertas extra ni bloquear el flujo, permitiendo usar "Elegir de la galería" o guardar el gasto sin comprobante.
+- **Rechazo del permiso de cámara y continuidad en el gasto:** [Docs/permiso-rechazado.jpeg](Docs/permiso-rechazado.jpeg) — Si se rechaza el permiso de cámara, la aplicación informa las alternativas disponibles; la galería solicita su propio permiso y el gasto puede guardarse sin comprobante.
 
 
 ## 3. Optimización local de la imagen antes de subirla

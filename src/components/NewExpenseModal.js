@@ -381,7 +381,7 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
             )}
 
             {/* Vista previa con acciones para retomar o quitar el comprobante */}
-            {receiptUri && !isProcessing && (
+            {receiptUri && !isProcessing && ( // Solo muestra la vista previa si hay una URI y no se está procesando la imagen
               <View style={styles.previewBox}>
                 <Image source={{ uri: receiptUri }} style={styles.previewImage} />
                 <View style={styles.actionsRow}>
@@ -417,7 +417,7 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
                   <Button
                     title={activeVoiceNoteUri ? 'Regrabar nota de voz' : 'Grabar nota de voz'}
                     onPress={handleStartRecording}
-                    disabled={isSubmitting || isProcessing || isMicBusy}
+                    disabled={isSubmitting || isProcessing || isMicBusy} //el botón de grabar se desactiva si se está procesando la imagen, guardando el gasto o si el micrófono está ocupado
                   />
                 ) : (
                   <Button
@@ -427,15 +427,17 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
                     color="#b00020"
                   />
                 )}
+              </View>
+            )}
 
-                {activeVoiceNoteUri && !isRecording && (
-                  <Button
-                    title="Quitar audio"
-                    onPress={handleClearVoiceNote}
-                    disabled={isSubmitting}
-                    color="#555"
-                  />
-                )}
+            {activeVoiceNoteUri && !isRecording && (
+              <View style={styles.actionsRow}>
+                <Button
+                  title="Quitar audio"
+                  onPress={handleClearVoiceNote}
+                  disabled={isSubmitting}
+                  color="#b00020"
+                />
               </View>
             )}
 
@@ -447,30 +449,6 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
               <Text style={styles.micStatusMessage}>{micStatusMessage}</Text>
             ) : null}
           </View>
-
-          {/* Diálogo previo a solicitar permiso de micrófono */}
-          <Modal
-            visible={showMicPrePermission}
-            transparent
-            animationType="fade"
-            onRequestClose={cancelMicPrePermission}
-          >
-            <View style={styles.modalBackdrop}>
-              <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-                <Text style={[styles.modalTitle, { color: colors.text }]}>
-                  Acceso al micrófono
-                </Text>
-                <Text style={[styles.modalBody, { color: colors.text }]}>
-                  Usamos el micrófono para grabar notas de voz rápidas sobre tus gastos
-                  cuando no querés escribir manualmente.
-                </Text>
-                <View style={styles.modalButtons}>
-                  <Button title="Cancelar" onPress={cancelMicPrePermission} color="#777" />
-                  <Button title="Continuar" onPress={confirmMicPrePermissionAndStart} />
-                </View>
-              </View>
-            </View>
-          </Modal>
 
           {/* Indicador de progreso mientras se guarda el gasto */}
           {isSubmitting && (
@@ -527,6 +505,39 @@ export default function NewExpenseModal({ route, navigation }) { // Recibe pará
           </View>
         </Modal>
       </KeyboardAvoidingView>
+
+      {/* Mantiene el diálogo de micrófono fuera del contenido desplazable del formulario */}
+      <Modal
+        visible={showMicPrePermission}
+        transparent
+        animationType="fade"
+        onRequestClose={cancelMicPrePermission}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              Acceso al micrófono
+            </Text>
+            <Text style={[styles.modalBody, { color: colors.text }]}>
+              Usamos el micrófono para grabar notas de voz rápidas sobre tus gastos
+              cuando no querés escribir manualmente.
+            </Text>
+            <View style={styles.modalButtons}>
+              <Button
+                title="Cancelar"
+                onPress={cancelMicPrePermission}
+                color="#777"
+                disabled={isMicBusy}
+              />
+              <Button
+                title={isMicBusy ? 'Solicitando permiso…' : 'Continuar'}
+                onPress={confirmMicPrePermissionAndStart}
+                disabled={isMicBusy}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Cámara personalizada con recuadro guía para encuadrar tickets */}
       <ReceiptCameraModal
