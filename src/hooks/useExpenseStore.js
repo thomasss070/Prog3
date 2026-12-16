@@ -220,7 +220,7 @@ export function useExpenseStore() {
           userId: currentUserId,
           expenseId: id,
           localUri: queuedReceiptUri,
-          expenseData: updatedExpense,
+          expenseData: updatedExpense, 
         });
       } else {
         await updatePromise;
