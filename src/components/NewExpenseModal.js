@@ -16,8 +16,8 @@ import { useTheme } from '@react-navigation/native';
 import { useExpenses } from '../context/ExpensesContext';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
-import VoiceNotePlayer from '../components/VoiceNotePlayer';
-import ReceiptCameraModal from '../components/ReceiptCameraModal';
+import VoiceNotePlayer from './VoiceNotePlayer';
+import ReceiptCameraModal from './ReceiptCameraModal';
 import styles from '../styles/NewExpenseModal.styles';
 
 // Componente principal del modal para crear o editar un gasto, con campos controlados y validación.
@@ -87,7 +87,7 @@ export default function NewExpenseModal({ route, navigation }) {
   // Sincroniza los campos, la nota y el comprobante existente al abrir en edición o alta nueva
   useEffect(() => { // para inicializar los campos del formulario según el gasto a editar o limpiar para un nuevo gasto
     // Inicializa una sola vez los campos según el gasto recibido por navegación.
-    const currentId = expenseToEdit?.id ?? null;
+   const currentId = expenseToEdit?.id ?? null;
     if (initializedExpenseIdRef.current === currentId) return;
     initializedExpenseIdRef.current = currentId;
    // Si hay un gasto a editar, llena los campos con sus valores; si no, limpia los campos para un nuevo gasto.
@@ -213,7 +213,7 @@ export default function NewExpenseModal({ route, navigation }) {
         const res = await updateExpense(expenseToEdit.id, payload, existingUrlToKeep);
         console.log('[MODAL] 3a. updateExpense respondió', res);
         Alert.alert(
-          res?.queuedForLater
+          res?.queuedForLater // si la actualización se encoló por falta de conexión, se informa al usuario
             ? 'Gasto actualizado (comprobante pendiente)'
             : 'Gasto actualizado',
           res?.queuedForLater

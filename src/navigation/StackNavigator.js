@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import TabNavigator from './TabNavigator';
-import NewExpenseModal from '../screens/NewExpenseModal';
+import NewExpenseModal from '../components/NewExpenseModal';
 import ExpenseDetailScreen from '../screens/ExpenseDetailScreen';
 
 const Stack = createNativeStackNavigator();
