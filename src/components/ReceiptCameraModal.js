@@ -14,9 +14,9 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 
 // Modal de cámara con recuadro guía para capturar comprobantes dentro de la app
 export default function ReceiptCameraModal({
-  visible,
-  onClose,
-  onCapturePhoto,
+  visible,                          // Booleano que controla la visibilidad del modal.
+  onClose,                          // Función que se llama al cerrar el modal.
+  onCapturePhoto,                   // Función que se llama al capturar la foto, recibe la URI de la imagen.
 }) {
   // Referencia imperativa a CameraView para disparar takePictureAsync
   const cameraRef = useRef(null);

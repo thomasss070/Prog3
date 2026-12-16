@@ -1,6 +1,5 @@
 // Importa la inicialización de la app y los métodos para recuperar instancias existentes.
-import { initializeApp, getApps, getApp } from 'firebase/app';
-// Importa la configuración de Firestore y la caché en memoria usada por la app.
+import { initializeApp, getApps, getApp } from 'firebase/app'; 
 import {
   initializeFirestore,
   getFirestore,
@@ -103,3 +102,8 @@ export function ensureAnonymousUser() {
 
   return anonymousUserPromise;
 }
+
+// Este código configura la integración de Firebase en una aplicación React Native. Inicializa
+//  la app de Firebase, Firestore y Auth, asegurando que se reutilicen las instancias existentes si ya están inicializadas.
+//  Además, implementa la autenticación anónima y maneja la persistencia de la sesión usando AsyncStorage. La función `ensureAnonymousUser` 
+// garantiza que siempre haya un usuario anónimo activo, evitando múltiples procesos de autenticación simultáneos.

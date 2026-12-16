@@ -2,8 +2,7 @@ import { useState, useCallback } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { optimizeReceiptImage } from '../services/imageOptimizer';
-
-// Hook personalizado para gestionar la selección/captura, permisos y optimización de comprobantes
+ // Hook personalizado para manejar la selección de recibos, ya sea desde la galería o mediante la cámara, incluyendo permisos y optimización de imágenes
 export function useReceiptPicker() {
   // URI de la imagen final procesada (o null si todavía no hay comprobante)
   const [receiptUri, setReceiptUri] = useState(null);
