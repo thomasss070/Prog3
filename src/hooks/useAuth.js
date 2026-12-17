@@ -1,4 +1,3 @@
-// Administra la sesión anónima de Firebase y reintenta autenticarse al volver internet.
 import { useCallback, useEffect, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -6,11 +5,16 @@ import { auth, ensureAnonymousUser } from '../services/firebase';
 import { withTimeout } from '../utils/async';
 import { isInternetAvailable } from '../utils/network';
 
+// Hook que maneja la sesión del usuario
 export function useAuth() {
+  // userId: identificador del usuario (null si no hay)
   const [userId, setUserId] = useState(auth.currentUser?.uid || null);
+  // isLoaded: indica si ya terminó la carga inicial
   const [isLoaded, setIsLoaded] = useState(Boolean(auth.currentUser));
 
+  // Se asegura de que haya un usuario y devuelve su UID
   const ensureUser = useCallback(async () => {
+    // Usa el usuario actual o crea uno, esperando máximo 2,5 segundos
     const user =
       auth.currentUser ||
       (await withTimeout(ensureAnonymousUser(), 2500));
@@ -24,16 +28,19 @@ export function useAuth() {
     return null;
   }, []);
 
+  // Efecto que escucha cambios de usuario y reintenta iniciar sesión cuando vuelve internet
   useEffect(() => {
-    let isActive = true;
-    let isInitializing = false;
+    let isActive = true;        // ¿el componente sigue en pantalla?
+    let isInitializing = false; // ¿ya hay un intento en curso?
 
+    // Escucha los cambios de usuario y actualiza el estado
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       if (!isActive) return;
       setUserId(user?.uid || null);
       if (user) setIsLoaded(true);
     });
 
+    // Intenta iniciar la sesión, sin repetir intentos a la vez
     const initialize = async () => {
       if (!isActive || isInitializing) return;
       isInitializing = true;
@@ -42,20 +49,23 @@ export function useAuth() {
         await ensureUser();
       } catch (error) {
         console.error('Error al iniciar sesion anonima:', error);
+        // Aunque falle, la app no se queda cargando
         if (isActive) setIsLoaded(true);
       } finally {
         isInitializing = false;
       }
     };
 
-    initialize();
+    initialize(); // primer intento
 
+    // Cuando vuelve internet, lo intenta de nuevo
     const unsubscribeNetwork = NetInfo.addEventListener(async (state) => {
       if (await isInternetAvailable(state)) {
         initialize();
       }
     });
 
+    // Limpieza al desmontar el componente
     return () => {
       isActive = false;
       unsubscribeAuth();
@@ -63,5 +73,9 @@ export function useAuth() {
     };
   }, [ensureUser]);
 
-  return { userId, isLoaded, ensureUser };
-}
+  // Lo que el hook le entrega a la app
+  return { userId, isLoaded, ensureUser }; //
+  // userId: UID del usuario actual (null si no hay)
+  // isLoaded: indica si ya terminó la carga inicial (aunque no haya usuario)
+  // ensureUser: función que asegura que haya un usuario y devuelve su UID (o null si falla)
+} 

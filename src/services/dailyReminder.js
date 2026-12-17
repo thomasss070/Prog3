@@ -8,9 +8,9 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+// Función que activa el recordatorio diario de gastos a la hora y minuto especificados.
 
-export async function enableDailyExpenseReminder(hour = 21, minute = 0) {
-  // Configura el canal de Android y solicita permisos si aún no existen.
+export async function enableDailyExpenseReminder(hour = 21, minute = 0){
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('daily-expenses', {
       name: 'Recordatorio de gastos',

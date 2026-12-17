@@ -1,4 +1,6 @@
+// Hooks de React: useRef guarda una referencia y useState guarda estados
 import { useRef, useState } from 'react';
+// Componentes y utilidades de React Native
 import {
   StyleSheet,
   Text,
@@ -10,28 +12,34 @@ import {
   Alert,
   Linking,
 } from 'react-native';
+// Vista de cámara y hook de permisos de Expo
 import { CameraView, useCameraPermissions } from 'expo-camera';
-// Componente modal que permite capturar una foto del comprobante de gasto.
-export default function ReceiptCameraModal({
-  visible,                          // Booleano que controla la visibilidad del modal.
-  onClose,                          // Función que se llama al cerrar el modal.
-  onCapturePhoto,                   // Función que se llama al capturar la foto, recibe la URI de la imagen.
-}) {
 
+// Modal que abre la cámara para fotografiar un comprobante
+export default function ReceiptCameraModal({
+  visible,          // estado
+  onClose,          // Función para cerrar el modal
+  onCapturePhoto,   // Función que recibe la foto tomada
+}) {7
+
+ // Referencia a la cámara, estado de permisos y estados de control de la cámara
   const cameraRef = useRef(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [isTakingPhoto, setIsTakingPhoto] = useState(false);
 
+  // Reinicia los estados y cierra el modal
   const handleClose = () => {
     setIsCameraReady(false);
     setIsTakingPhoto(false);
     onClose();
   };
 
+  // Pide el permiso de cámara
   const handleRequestCameraPermission = async () => {
     try {
-      const res = await requestPermission();
+      const res = await requestPermission(); // Pide el permiso de cámara y espera la respuesta
+      // Si fue rechazado y no se puede volver a preguntar, ofrece ir a Ajustes
       if (res && !res.granted && !res.canAskAgain) {
         Alert.alert(
           'Permiso de cámara bloqueado',
@@ -43,35 +51,42 @@ export default function ReceiptCameraModal({
         );
       }
     } catch {
+      // Avisa si falla el pedido de permiso
       Alert.alert('Error', 'No se pudo solicitar el permiso de cámara.');
     }
   };
 
+  // Saca la foto del comprobante
   const handleTakePhoto = async () => {
-    // Captura una foto y entrega su URI al formulario de comprobantes.
+    // Corta si la cámara no está lista o ya hay una foto en curso
     if (!cameraRef.current || !isCameraReady || isTakingPhoto) return;
 
     try {
+      // Bloquea el botón para evitar fotos repetidas
       setIsTakingPhoto(true);
+      // Toma la foto con calidad 0.8 (el máximo es 1)
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
       });
 
+      // Si la foto fue tomada correctamente, la pasa al callback:q es 
+      //  y cierra el modal
       if (photo?.uri) {
         await onCapturePhoto(photo);
         handleClose();
       }
     } catch (error) {
+      // Registra el error y avisa al usuario
       console.error('Error al capturar o procesar el comprobante:', error);
       Alert.alert(
         'Error al capturar',
         'No se pudo capturar o procesar la foto del comprobante. Podés volver a intentarlo.'
       );
     } finally {
-      setIsTakingPhoto(false);
+      // Vuelve a habilitar el botón, haya salido bien o mal
+      setIsTakingPhoto(false); 
     }
   };
-
   return (
     <Modal
       visible={Boolean(visible)}
@@ -79,12 +94,14 @@ export default function ReceiptCameraModal({
       onRequestClose={handleClose}
     >
       <View style={styles.root}>
+        {/* Si el modal no está visible no renderiza contenido; si permission es null, muestra carga inicial */}
         {!visible ? null : !permission ? (
           <View style={styles.centered}>
             <ActivityIndicator size="large" color="#fff" />
             <Text style={styles.permissionText}>Verificando permiso de cámara...</Text>
           </View>
         ) : !permission.granted ? (
+          /* Pantalla alternativa cuando el permiso de cámara todavía no fue concedido */
           <View style={styles.permissionBox}>
             <Text style={styles.permissionTitle}>Permiso de cámara requerido</Text>
             <Text style={styles.permissionText}>
@@ -96,6 +113,7 @@ export default function ReceiptCameraModal({
             </View>
           </View>
         ) : (
+          /* Vista principal de cámara trasera con recuadro guía y botón disparador */
           <View style={styles.cameraContainer}>
             <CameraView
               ref={cameraRef}
@@ -110,7 +128,9 @@ export default function ReceiptCameraModal({
               }
             />
 
+            {/* Capa superpuesta de controles; pointerEvents="box-none" deja pasar toques a hijos interactivos */}
             <View style={styles.overlay} pointerEvents="box-none">
+              {/* Barra superior con botón Cerrar e indicador de estado de la cámara */}
               <View style={styles.topBar}>
                 <Pressable style={styles.smallBtn} onPress={handleClose}>
                   <Text style={styles.smallBtnText}>Cerrar</Text>
@@ -120,6 +140,7 @@ export default function ReceiptCameraModal({
                 </Text>
               </View>
 
+              {/* Recuadro guía central; pointerEvents="none" evita bloquear toques sobre la cámara */}
               <View style={styles.guideContainer} pointerEvents="none">
                 <Text style={styles.guideHint}>
                   Alineá el ticket o factura dentro del recuadro
@@ -127,6 +148,7 @@ export default function ReceiptCameraModal({
                 <View style={styles.guideFrame} />
               </View>
 
+              {/* Barra inferior con el botón disparador (shutter) */}
               <View style={styles.bottomBar}>
                 <Pressable
                   style={[

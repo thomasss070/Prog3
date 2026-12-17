@@ -1,11 +1,10 @@
-// Importa la inicialización de la app y los métodos para recuperar instancias existentes.
-import { initializeApp, getApps, getApp } from 'firebase/app'; 
+// Archivo de configuración y servicios de Firebase para la app
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   initializeFirestore,
   getFirestore,
   memoryLocalCache,
 } from 'firebase/firestore';
-// Importa la autenticación, su persistencia para React Native y el acceso anónimo.
 import {
   initializeAuth,
   getAuth,
@@ -13,12 +12,10 @@ import {
   signInAnonymously,
   onAuthStateChanged,
 } from 'firebase/auth';
-// AsyncStorage permite conservar la sesión entre reinicios de la aplicación.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Configuración del proyecto; los valores se leen de variables de entorno públicas de Expo.
+//  carga datos de mi proyecto, con variables de entorno para no exponer las claves en el código fuente
 const firebaseConfig = {
-  // Configuración pública cargada desde las variables de entorno de Expo.
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
@@ -27,83 +24,74 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Reutiliza la app si Firebase ya se inicializó, por ejemplo durante una recarga en desarrollo.
+// Inicializa Firebase una sola vez (si ya existe, la reutiliza)
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Crea Firestore con caché en memoria y long polling para mejorar compatibilidad de red.
-let dbInstance;
+let dbInstance; 
+// preparo firestore para usarlo en la app, con cache en memoria y long polling para expo go
 try {
   dbInstance = initializeFirestore(app, {
     localCache: memoryLocalCache(),
-    experimentalForceLongPolling: true,
+    experimentalForceLongPolling: true, //long polling es para comunicarse con Firestore en Expo Go, que no soporta WebSockets
   });
 } catch {
-  // Si Firestore ya estaba inicializado, recupera su instancia existente.
-  dbInstance = getFirestore(app);
+  dbInstance = getFirestore(app); // ya estaba inicializada
 }
-
-// Instancia de Firestore compartida por los servicios que acceden a los datos.
 export const db = dbInstance;
 
-// Configura Auth para guardar la sesión de forma persistente en AsyncStorage.
+// Autenticación: la sesión se guarda en el celular y no se pierde al cerrar la app
 let authInstance;
 try {
-  authInstance = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage),
+  authInstance = initializeAuth(app, { // inicializa la autenticación con persistencia en AsyncStorage
+    persistence: getReactNativePersistence(AsyncStorage), // guarda la sesión en el celular
   });
 } catch {
-  // Si Auth ya estaba inicializado, recupera la instancia existente.
-  authInstance = getAuth(app);
+  authInstance = getAuth(app); // ya estaba inicializada
 }
-
-// Instancia de autenticación compartida por el resto de la aplicación.
 export const auth = authInstance;
 
-// Comparte la promesa mientras se crea o recupera la sesión anónima,
-// evitando iniciar varios procesos de autenticación en paralelo.
+// Guarda el inicio de sesión en curso para no hacerlo dos veces
 let anonymousUserPromise = null;
 
-// Devuelve la sesión actual o inicia sesión anónimamente si todavía no existe.
+// Devuelve el usuario actual o crea uno anónimo
 export function ensureAnonymousUser() {
-  // No hace falta autenticar de nuevo si ya hay un usuario activo.
   if (auth.currentUser) {
     return Promise.resolve(auth.currentUser);
   }
 
-  // Reutiliza el inicio de sesión que ya esté en curso.
   if (anonymousUserPromise) {
-    return anonymousUserPromise;
+    return anonymousUserPromise; 
   }
 
-  // Espera a que Auth determine si ya hay un usuario antes de crear uno anónimo.
-  anonymousUserPromise = new Promise((resolve, reject) => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        // Deja de observar cambios y devuelve la sesión existente.
-        unsubscribe();
-        resolve(user);
-        return;
-      }
-      try {
-        // Si no hay sesión, crea un usuario anónimo en Firebase.
-        const cred = await signInAnonymously(auth);
-        unsubscribe();
-        resolve(cred.user);
-      } catch (err) {
-        // Limpia la suscripción y propaga el error al código que llamó la función.
-        unsubscribe();
-        reject(err);
-      }
-    });
-  }).finally(() => {
-    // Permite volver a intentarlo después de que esta operación termine.
-    anonymousUserPromise = null;
+ // Creo una "promesa": algo que va a dar un resultado más adelante
+anonymousUserPromise = new Promise((resolve, reject) => {
+  // resolve = salió bien  |  reject = salió mal
+
+  // Le pido a Firebase que me avise si hay un usuario o no
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    // Caso 1: ya hay usuario, lo devuelvo
+    if (user) {
+      unsubscribe(); // dejo de escuchar
+      resolve(user);
+      return;        // corto acá
+    }
+
+    // Caso 2: no hay usuario, creo uno anónimo
+    try {
+      const cred = await signInAnonymously(auth); // espero a que se cree
+      unsubscribe();
+      resolve(cred.user);
+    } catch (err) {
+      // Si falla (por ejemplo, sin internet), devuelvo el error
+      unsubscribe();
+      reject(err);
+    }
   });
+}).finally(() => {
+  // Haya salido bien o mal, la vacío para poder intentar de nuevo
+  anonymousUserPromise = null;
+});
 
-  return anonymousUserPromise;
+// Entrego la promesa a quien llamó a la función
+return anonymousUserPromise;
 }
-
-// Este código configura la integración de Firebase en una aplicación React Native. Inicializa
-//  la app de Firebase, Firestore y Auth, asegurando que se reutilicen las instancias existentes si ya están inicializadas.
-//  Además, implementa la autenticación anónima y maneja la persistencia de la sesión usando AsyncStorage. La función `ensureAnonymousUser` 
-// garantiza que siempre haya un usuario anónimo activo, evitando múltiples procesos de autenticación simultáneos.

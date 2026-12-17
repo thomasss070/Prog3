@@ -9,21 +9,20 @@ export default function ExpensesScreen({ navigation }) {
   const { colors } = useTheme();
   const total = expenses.reduce((sum, item) => sum + item.amount, 0); //calcula el total de gastos para mostrarlo en la parte inferior de la lista
 
-  // La navegación envía solo el id; el detalle consulta el gasto en el Context.
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[styles.title, { color: colors.text }]}>Mis gastos</Text>
-
-      <FlatList // representa cada movimiento con un componente reutilizable
-        data={expenses}
-        keyExtractor={(item) => item.id}
-        ListEmptyComponent={
-          // Estado vacío: se muestra si no hay gastos registrados.
+       //La lista se construye con `FlatList`, que representa cada movimiento con un componente reutilizable (ExepensesItem)
+      <FlatList 
+        data={expenses} // 
+        keyExtractor={(item) => item.id} //
+        ListEmptyComponent={ // Estado vacío: se muestra si no hay gastos registrados.
           <Text style={[styles.emptyMessage, { color: colors.text }]}>
             Todavía no registraste gastos.
           </Text>
         }
-        renderItem={({ item }) => (
+        renderItem={({ item }) => ( // Cada gasto es presionable para navegar a su detalle.
           <TouchableOpacity// permite que cada gasto sea presionable para navegar al detalle.
             onPress={() => navigation.navigate('DetalleGasto', { id: item.id })}
           >

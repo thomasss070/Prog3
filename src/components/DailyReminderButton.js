@@ -6,12 +6,12 @@ import {
   disableDailyExpenseReminder,
   hasScheduledDailyReminder,
 } from '../services/dailyReminder';
-
+// Componente que muestra un botón para activar/desactivar el recordatorio diario de gastos
 export default function DailyReminderButton({ hour = 21, minute = 0 }) {
   const { colors } = useTheme();
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
-
+// Efecto que consulta si hay un recordatorio activo al montar el componente
   useEffect(() => {
     let mounted = true;
     hasScheduledDailyReminder()
@@ -23,14 +23,16 @@ export default function DailyReminderButton({ hour = 21, minute = 0 }) {
       mounted = false;
     };
   }, []);
-
+// Formatea la hora y minuto para mostrarla en el texto del botón
   const formattedTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-
+// Función que alterna el estado del recordatorio y solicita permisos si es necesario
   const handleToggleReminder = async () => {
     // Alterna el recordatorio y solicita permiso cuando corresponde.
-    if (isUpdating) return;
+    if (isUpdating) return; // Evita que se pulse varias veces mientras se actualiza
     setIsUpdating(true);
+    
 
+   // Intenta activar o desactivar el recordatorio según el estado actual 
     try {
       if (!reminderEnabled) {
         const res = await enableDailyExpenseReminder(hour, minute);

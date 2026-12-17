@@ -21,12 +21,24 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "ExpenseTracker necesita acceso al micrófono para grabar notas de voz asociadas a tus gastos."
+        }
+      ],
       [
         "expo-camera",
         {
           "cameraPermission": "Permitir que ExpenseTracker use la cámara para fotografiar comprobantes.",
-          "recordAudioAndroid": false
+          "microphonePermission": "ExpenseTracker necesita acceso al micrófono para grabar notas de voz asociadas a tus gastos.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ExpenseTracker necesita acceso a tus fotos para adjuntar comprobantes a los gastos."
         }
       ]
     ]

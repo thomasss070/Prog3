@@ -41,6 +41,3 @@ export default function App() {
     </SettingsProvider>
   );
 }
-/*`App.js` envuelve la aplicación con los contextos de ajustes y gastos,
- espera a que terminen de cargar y después muestra la navegación. Así, 
- las pantallas consultan un estado compartido sin conectarse directamente a la base de datos.” */
