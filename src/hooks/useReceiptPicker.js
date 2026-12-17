@@ -5,7 +5,9 @@ import { optimizeReceiptImage } from '../services/imageOptimizer';
  // Hook personalizado para manejar la selección de recibos, ya sea desde la galería o mediante la cámara, incluyendo permisos y optimización de imágenes
 export function useReceiptPicker() {
   const [receiptUri, setReceiptUri] = useState(null);
+  // Indica si se está comprimiendo/optimizando una imagen en este momento
   const [isProcessing, setIsProcessing] = useState(false);
+  // Controla la visibilidad del diálogo explicativo previo al permiso de cámara
   const [showPrePermission, setShowPrePermission] = useState(false);
 
   // Optimiza un asset (de cámara o galería), guarda su URI y actualiza el estado de procesamiento

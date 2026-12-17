@@ -101,7 +101,7 @@ export function useExpenseStore() {
         category: rest.category ?? '',
         notes: typeof rest.notes === 'string' ? rest.notes.trim() : '',
         receiptUrl,
-        pendingReceiptLocalUri: queuedReceiptUri, \
+        pendingReceiptLocalUri: queuedReceiptUri,
         receiptUploadStatus: queuedForLater // si quedó pendiente, marca como 'pending_upload'; si no, 'uploaded'
           ? 'pending_upload'
           : 'uploaded',

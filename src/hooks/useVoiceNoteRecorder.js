@@ -13,10 +13,15 @@ export function useVoiceNoteRecorder() {
 
   const recorderState = useAudioRecorderState(recorder);
 
+  // Indica si el hardware/módulo de grabación está disponible en el dispositivo
   const [isAvailable, setIsAvailable] = useState(true);
+  // URI del archivo de audio grabado (o null si no hay nota de voz guardada)
   const [voiceNoteUri, setVoiceNoteUri] = useState(null);
+  // Controla si se muestra el modal/aviso previo a pedir el permiso nativo de micrófono
   const [showMicPrePermission, setShowMicPrePermission] = useState(false);
+  // Mensaje informativo o de error para mostrar al usuario en la UI
   const [statusMessage, setStatusMessage] = useState('');
+  // Indica si hay una operación asíncrona en curso (pedir permiso, preparar o detener grabación)
   const [isBusy, setIsBusy] = useState(false);
 
   

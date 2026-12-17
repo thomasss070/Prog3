@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+// Escucha cambios en el estado de conectividad de red del dispositivo.
 import NetInfo from '@react-native-community/netinfo';
+// Suscriptor de Firebase Auth para detectar cambios de sesión (inicio, cierre o restauración).
 import { onAuthStateChanged } from 'firebase/auth';
+// Instancia de Auth y helper que garantiza o crea un usuario anónimo único.
 import { auth, ensureAnonymousUser } from '../services/firebase';
+// Limita el tiempo de espera de promesas para no bloquear el arranque sin red.
 import { withTimeout } from '../utils/async';
+// Verifica si existe conexión a internet efectiva según el estado de red.
 import { isInternetAvailable } from '../utils/network';
 
 // Hook que maneja la sesión del usuario

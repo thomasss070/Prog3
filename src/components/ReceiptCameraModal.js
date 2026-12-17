@@ -15,6 +15,7 @@ import {
 // Vista de cámara y hook de permisos de Expo
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
+<<<<<<< HEAD
 // Modal que abre la cámara para fotografiar un comprobante
 export default function ReceiptCameraModal({
   visible,          // estado
@@ -23,19 +24,39 @@ export default function ReceiptCameraModal({
 }) {7
 
  // Referencia a la cámara, estado de permisos y estados de control de la cámara
+=======
+// Modal de cámara con recuadro guía para capturar comprobantes dentro de la app
+export default function ReceiptCameraModal({
+  visible,                          // Booleano que controla la visibilidad del modal.
+  onClose,                          // Función que se llama al cerrar el modal.
+  onCapturePhoto,                   // Función que se llama al capturar la foto, recibe la URI de la imagen.
+}) {
+  // Referencia imperativa a CameraView para disparar takePictureAsync
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
   const cameraRef = useRef(null);
+  // Hook de expo-camera que expone el estado del permiso y la función para solicitarlo
   const [permission, requestPermission] = useCameraPermissions();
+  // Indica si la vista previa de la cámara ya terminó de montarse y está lista para sacar fotos
   const [isCameraReady, setIsCameraReady] = useState(false);
+  // Evita disparos múltiples mientras se captura o procesa una foto
   const [isTakingPhoto, setIsTakingPhoto] = useState(false);
 
+<<<<<<< HEAD
   // Reinicia los estados y cierra el modal
+=======
+  // Reinicia los estados internos de cámara/captura y cierra el modal
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
   const handleClose = () => {
     setIsCameraReady(false);
     setIsTakingPhoto(false);
     onClose();
   };
 
+<<<<<<< HEAD
   // Pide el permiso de cámara
+=======
+  // Solicita permiso de cámara; si quedó bloqueado permanentemente, ofrece ir a Ajustes
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
   const handleRequestCameraPermission = async () => {
     try {
       const res = await requestPermission(); // Pide el permiso de cámara y espera la respuesta
@@ -56,9 +77,15 @@ export default function ReceiptCameraModal({
     }
   };
 
+<<<<<<< HEAD
   // Saca la foto del comprobante
   const handleTakePhoto = async () => {
     // Corta si la cámara no está lista o ya hay una foto en curso
+=======
+  // Captura la foto del comprobante, la envía al callback padre y cierra el modal
+  const handleTakePhoto = async () => {
+    // Bloquea si la cámara aún no está montada, no está lista o ya hay una captura en curso
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
     if (!cameraRef.current || !isCameraReady || isTakingPhoto) return;
 
     try {
@@ -69,8 +96,12 @@ export default function ReceiptCameraModal({
         quality: 0.8,
       });
 
+<<<<<<< HEAD
       // Si la foto fue tomada correctamente, la pasa al callback:q es 
       //  y cierra el modal
+=======
+      // Si se obtuvo una URI válida, delega su procesamiento al componente padre antes de cerrar
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
       if (photo?.uri) {
         await onCapturePhoto(photo);
         handleClose();
@@ -83,8 +114,13 @@ export default function ReceiptCameraModal({
         'No se pudo capturar o procesar la foto del comprobante. Podés volver a intentarlo.'
       );
     } finally {
+<<<<<<< HEAD
       // Vuelve a habilitar el botón, haya salido bien o mal
       setIsTakingPhoto(false); 
+=======
+      // Libera el estado de captura tanto si salió bien como si hubo error
+      setIsTakingPhoto(false);
+>>>>>>> 9ec21fd7d4dfcea6d823fccc2af29cf3e79061fb
     }
   };
   return (
